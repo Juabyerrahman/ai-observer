@@ -145,8 +145,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html"):
             return self._file(os.path.join(STATIC_DIR, "index.html"), "text/html; charset=utf-8")
-        if path == "/mascot.jpg" and os.path.exists(os.path.join(STATIC_DIR, "mascot.jpg")):
-            return self._file(os.path.join(STATIC_DIR, "mascot.jpg"), "image/jpeg")
+        if path == "/mascot.png" and os.path.exists(os.path.join(STATIC_DIR, "mascot.png")):
+            return self._file(os.path.join(STATIC_DIR, "mascot.png"), "image/png")
         if path == "/feed.json" and os.path.exists(os.path.join(STATIC_DIR, "feed.json")):
             return self._file(os.path.join(STATIC_DIR, "feed.json"), "application/json; charset=utf-8")
 

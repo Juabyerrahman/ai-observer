@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#050506">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" type="image/jpeg" href="mascot.jpg">
-<link rel="apple-touch-icon" href="mascot.jpg">
+<link rel="icon" type="image/png" href="mascot.png">
+<link rel="apple-touch-icon" href="mascot.png">
 <title>AI Observer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -149,7 +149,7 @@ html[data-motion="paused"] .mesh-orb { animation-play-state: paused !important; 
 }
 
 /* Ensure main content layers cleanly above fixed mesh background */
-main#app { position: relative; z-index: 1; padding-top: 72px; }
+main#app { position: relative; z-index: 1; padding-top: 90px; }
 
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
@@ -195,7 +195,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 10px 0;
+  padding: 6px 0 8px;
 }
 
 .header-bar {
@@ -243,46 +243,45 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   justify-self: center;
   position: relative;
 }
 .brand-emblem {
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
+  width: 54px;
+  height: 64px;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  border: 1.5px solid rgba(255, 255, 255, 0.72);
-  background: #0d1420;
-  box-shadow: 0 0 18px rgba(255, 255, 255, 0.14);
-  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms var(--ease);
-}
-.brand-center:hover .brand-emblem {
-  border-color: #ffffff;
-  box-shadow: 0 0 24px rgba(255, 255, 255, 0.28);
+  overflow: visible;
 }
 .mascot-badge {
   width: 100%;
   height: 100%;
-  border-radius: inherit;
-  overflow: hidden;
-  display: block;
-  transform: perspective(180px) rotateX(var(--nod, 0deg));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform:
+    perspective(220px)
+    translate3d(var(--gx, 0px), var(--gy, 0px), 0)
+    rotateX(var(--nod, 0deg))
+    rotateY(var(--turn, 0deg))
+    rotateZ(var(--tilt, 0deg))
+    scale(var(--sc, 1));
+  transform-origin: 50% 60%;
   will-change: transform;
+  transition: filter 220ms ease;
+}
+.brand-center:hover .mascot-badge {
+  filter: drop-shadow(0 8px 18px rgba(255, 255, 255, 0.22));
 }
 .mascot-img {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
-  object-position: 50% 22%;
-  transform-origin: 50% 22%;
-  transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0) scale(1.92) translate3d(0, 6%, 0);
-  will-change: transform;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.14));
   pointer-events: none;
   user-select: none;
 }
@@ -1058,7 +1057,7 @@ main#app {
     <a class="brand-center" href="#/" aria-label="AI Observer Home">
       <span class="brand-emblem" aria-hidden="true">
         <span class="mascot-badge" id="observerFace" data-gaze="ahead" data-gaze-y="0.00">
-          <img class="mascot-img" id="mascotImg" src="mascot.jpg" alt="" decoding="async">
+          <img class="mascot-img" id="mascotImg" src="mascot.png" alt="" decoding="async">
         </span>
       </span>
       <span class="brand-word">AI Observer</span>
@@ -1245,96 +1244,124 @@ motionToggleBtn.addEventListener("click", () => {
   const face = document.getElementById("observerFace");
   if (!face) return;
 
-  let pointerX = 0, pointerY = 0, hasPointer = false;
-  let curX = 0, curY = 0, rafId = 0;
+  let pointerX = 0, pointerY = 0, hasPointer = false, hovered = false;
+  let curX = 0, curY = 0, curTilt = 0, curTurn = 0, curNod = 0, curSc = 1;
+  let rafId = 0;
 
-  function computeTarget() {
+  function computeTarget(nowSec) {
     const y = window.scrollY || window.pageYOffset || 0;
     const maxScroll = Math.max(260, document.documentElement.scrollHeight - window.innerHeight);
-    const scrollRatio = Math.min(1, y / Math.min(520, maxScroll));
-    const downGaze = scrollRatio * 3.1;
-    let tx = 0;
-    let ty = downGaze;
-    if (hasPointer) {
-      const ptrX = Math.max(-2.6, Math.min(2.6, pointerX * 2.6));
-      const ptrY = Math.max(-1.4, Math.min(2.0, pointerY * 1.8));
-      tx = ptrX;
-      ty = y > 40 ? Math.max(downGaze, downGaze + ptrY * 0.25) : ptrY;
-      ty = Math.max(-1.5, Math.min(3.4, ty));
+    const scrollRatio = Math.min(1, y / Math.min(480, maxScroll));
+    const paused = isMotionPaused();
+
+    // Noticeable idle float & sway so the mascot always feels alive when motion is active
+    const idleFloat = paused ? 0 : Math.sin(nowSec * 2.1) * 3.0;
+    const idleSway = paused ? 0 : Math.cos(nowSec * 1.45) * 3.8;
+    // Playful waddle & strong downward peek while scrolling down
+    const waddle = scrollRatio > 0.04 ? Math.sin(y * 0.015) * 7.5 * Math.min(1, y / 120) : 0;
+
+    let tx = paused ? 0 : Math.sin(nowSec * 1.1) * 1.6;
+    let ty = scrollRatio * 8.5 + idleFloat;
+    let tilt = idleSway + waddle;
+    let turn = 0;
+    let nod = -scrollRatio * 24;
+    let sc = (hovered && !paused ? 1.12 : 1.0 + scrollRatio * 0.06);
+
+    if (hasPointer && !paused) {
+      const px = Math.max(-1, Math.min(1, pointerX));
+      const py = Math.max(-1, Math.min(1, pointerY));
+      tx += px * 7.5;
+      ty = Math.max(-3.5, Math.min(10.5, ty + py * 3.5));
+      tilt += px * 9.5;
+      turn = px * 18;
+      nod = Math.max(-28, Math.min(14, nod - py * 12));
     }
-    return { tx, ty, scrollRatio };
+    return { tx, ty, tilt, turn, nod, sc, scrollRatio };
   }
 
-  function applyPose(x, y, scrollRatio) {
+  function applyPose(x, y, tilt, turn, nod, sc, scrollRatio) {
     face.style.setProperty("--gx", `${x.toFixed(2)}px`);
     face.style.setProperty("--gy", `${y.toFixed(2)}px`);
-    face.style.setProperty("--nod", `${(-scrollRatio * 10).toFixed(2)}deg`);
-    face.dataset.gaze = scrollRatio > 0.12 ? "down" : "ahead";
+    face.style.setProperty("--tilt", `${tilt.toFixed(2)}deg`);
+    face.style.setProperty("--turn", `${turn.toFixed(2)}deg`);
+    face.style.setProperty("--nod", `${nod.toFixed(2)}deg`);
+    face.style.setProperty("--sc", sc.toFixed(3));
+    face.dataset.gaze = scrollRatio > 0.08 ? "down" : "ahead";
     face.dataset.gazeY = y.toFixed(2);
   }
 
-  function tick() {
+  function tick(ts) {
     rafId = 0;
-    const { tx, ty, scrollRatio } = computeTarget();
+    const nowSec = (ts || performance.now()) * 0.001;
+    const t = computeTarget(nowSec);
     if (isMotionPaused()) {
-      curX = tx;
-      curY = ty;
-      applyPose(curX, curY, scrollRatio);
+      curX = t.tx; curY = t.ty; curTilt = t.tilt; curTurn = t.turn; curNod = t.nod; curSc = t.sc;
+      applyPose(curX, curY, curTilt, curTurn, curNod, curSc, t.scrollRatio);
       return;
     }
-    curX += (tx - curX) * 0.26;
-    curY += (ty - curY) * 0.26;
-    if (Math.abs(tx - curX) < 0.03 && Math.abs(ty - curY) < 0.03) {
-      curX = tx;
-      curY = ty;
-      applyPose(curX, curY, scrollRatio);
-      return;
-    }
-    applyPose(curX, curY, scrollRatio);
-    rafId = requestAnimationFrame(tick);
+    const k = 0.22;
+    curX += (t.tx - curX) * k;
+    curY += (t.ty - curY) * k;
+    curTilt += (t.tilt - curTilt) * k;
+    curTurn += (t.turn - curTurn) * k;
+    curNod += (t.nod - curNod) * k;
+    curSc += (t.sc - curSc) * k;
+    applyPose(curX, curY, curTilt, curTurn, curNod, curSc, t.scrollRatio);
+    if (!document.hidden) rafId = requestAnimationFrame(tick);
   }
 
-  function requestPoseUpdate(immediate = false) {
+  function kick(immediate = false) {
+    const t = computeTarget(performance.now() * 0.001);
     if (immediate || isMotionPaused()) {
-      const { tx, ty, scrollRatio } = computeTarget();
-      curX = tx;
-      curY = ty;
-      applyPose(curX, curY, scrollRatio);
+      curX = t.tx; curY = t.ty; curTilt = t.tilt; curTurn = t.turn; curNod = t.nod; curSc = t.sc;
+      applyPose(curX, curY, curTilt, curTurn, curNod, curSc, t.scrollRatio);
+      if (isMotionPaused() && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       return;
     }
-    if (!rafId) rafId = requestAnimationFrame(tick);
+    if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick);
   }
+
+  const brandLink = face.closest("a");
+  brandLink?.addEventListener("pointerenter", () => { hovered = true; kick(false); });
+  brandLink?.addEventListener("pointerleave", () => { hovered = false; kick(false); });
 
   window.addEventListener("scroll", () => {
-    const { tx, ty, scrollRatio } = computeTarget();
-    curX += (tx - curX) * 0.5;
-    curY += (ty - curY) * 0.5;
-    applyPose(curX, curY, scrollRatio);
-    requestPoseUpdate(false);
+    const t = computeTarget(performance.now() * 0.001);
+    curX += (t.tx - curX) * 0.45;
+    curY += (t.ty - curY) * 0.45;
+    curTilt += (t.tilt - curTilt) * 0.45;
+    curNod += (t.nod - curNod) * 0.45;
+    applyPose(curX, curY, curTilt, curTurn, curNod, curSc, t.scrollRatio);
+    kick(false);
   }, { passive: true });
-  window.addEventListener("resize", () => requestPoseUpdate(true), { passive: true });
-  window.addEventListener("hashchange", () => setTimeout(() => requestPoseUpdate(false), 60));
+  window.addEventListener("resize", () => kick(true), { passive: true });
+  window.addEventListener("hashchange", () => setTimeout(() => kick(false), 60));
   window.addEventListener("pointermove", e => {
     if (isMotionPaused()) return;
     const rect = face.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    pointerX = (e.clientX - cx) / Math.max(240, window.innerWidth * 0.45);
-    pointerY = (e.clientY - cy) / Math.max(200, window.innerHeight * 0.5);
+    pointerX = (e.clientX - cx) / Math.max(220, window.innerWidth * 0.42);
+    pointerY = (e.clientY - cy) / Math.max(180, window.innerHeight * 0.45);
     hasPointer = true;
-    requestPoseUpdate(false);
+    kick(false);
   }, { passive: true });
   document.addEventListener("pointerout", e => {
     if (!e.relatedTarget) {
       hasPointer = false;
-      requestPoseUpdate(false);
+      hovered = false;
+      kick(false);
     }
   });
-  window.addEventListener("aio:motion-toggle", () => requestPoseUpdate(true));
-  reducedMotionMQ.addEventListener("change", () => requestPoseUpdate(true));
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) requestPoseUpdate(true); });
+  window.addEventListener("aio:motion-toggle", () => kick(true));
+  reducedMotionMQ.addEventListener("change", () => kick(true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(true); });
 
-  requestPoseUpdate(true);
+  kick(true);
+  if (!isMotionPaused()) kick(false);
 })();
 
 headerScrapeBtn.addEventListener("click", () => { location.hash = "#/scrape?auto=1"; });
