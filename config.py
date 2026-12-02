@@ -27,14 +27,23 @@ SOURCES = [
 
 # Controlled taxonomy. A trailing * means prefix match. Title hits count triple.
 TOPICS = {
+    "LLMs": ["llm*", "language model*", "gpt", "claude", "gemini", "llama", "mistral", "transformer*", "token*"],
+    "Agents": ["agent*", "mcp", "tool use", "tool-calling", "function calling", "computer use", "autonomous"],
+    "Reasoning & RL": ["reasoning", "reinforcement learning", "rlhf", "grpo", "chain-of-thought", "math*", "theorem", "planning"],
+    "Vision & multimodal": ["vision", "image*", "video*", "multimodal", "diffusion", "segmentation", "vlm*"],
+    "Audio & speech": ["audio", "speech", "voice", "tts", "asr", "whisper", "acoustic*", "music"],
+    "Retrieval & RAG": ["rag", "retrieval", "embedding*", "vector", "rerank*", "knowledge graph*", "memory"],
     "Hallucination & evaluation": ["hallucinat*", "factuality", "benchmark*", "evaluat*", "faithfulness", "grounding"],
-    "Retrieval & RAG": ["rag", "retrieval", "embedding*", "vector", "rerank*", "knowledge graph*"],
-    "Agents": ["agent*", "mcp", "tool use", "tool-calling", "function calling", "computer use"],
-    "LLMs": ["llm*", "language model*", "gpt", "claude", "gemini", "llama", "mistral", "transformer*", "fine-tun*"],
-    "Safety & policy": ["safety", "alignment", "regulat*", "policy", "jailbreak*", "interpretab*", "red team*", "copyright"],
-    "Vision & multimodal": ["vision", "image*", "video*", "multimodal", "diffusion", "segmentation"],
-    "Robotics": ["robot*", "embodied", "manipulation"],
-    "Infrastructure": ["gpu*", "cuda", "inference", "data center*", "quantiz*", "datacenter*", "chip*"],
+    "Coding & dev tools": ["coding", "code gen*", "copilot", "developer tool*", "software eng*", "compiler", "debug*", "swe-*"],
+    "Robotics": ["robot*", "embodied", "manipulation", "humanoid", "vla"],
+    "World models & 3D": ["world model*", "simulat*", "spatial", "3d", "nerf", "gaussian splat*", "physics"],
+    "Fine-tuning & post-training": ["fine-tun*", "lora", "peft", "distill*", "post-train*", "synthetic data", "in-context"],
+    "Small & on-device AI": ["small language", "edge ai", "on-device", "mobile", "slm", "local llm", "apple watch", "wearable*"],
+    "Open source & weights": ["open-source", "open source", "open-weight", "open weight", "hugging face", "apache", "mit license"],
+    "Safety & policy": ["safety", "alignment", "regulat*", "policy", "jailbreak*", "interpretab*", "red team*", "copyright", "privacy", "security"],
+    "Infrastructure": ["gpu*", "cuda", "inference", "data center*", "quantiz*", "datacenter*", "chip*", "silicon", "fuel cell*"],
+    "Business & funding": ["funding", "valuation", "acqui*", "revenue", "startup", "ipo", "billion", "million", "antitrust", "lawsuit"],
+    "Science & bio AI": ["protein", "alphafold", "molecule*", "drug", "clinical", "medical", "biology", "climate", "material*"],
 }
 
 # Curated influential AI researchers, founders, and educators.

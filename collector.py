@@ -384,10 +384,15 @@ def export_static_feed(db):
 
 
 def backfill_links(db):
-    """Link existing articles to newly added curated people and organizations."""
-    for row in db.execute("SELECT id, title, description FROM articles").fetchall():
+    """Link existing articles to newly added curated people and organizations, and refresh topic labels."""
+    for row in db.execute("SELECT id, title, description, topic FROM articles").fetchall():
         aid = row["id"]
-        body = f"{row['title'] or ''} {row['description'] or ''}"
+        title = row["title"] or ""
+        desc = row["description"] or ""
+        new_topic = classify(title, desc)
+        if new_topic != row["topic"]:
+            db.execute("UPDATE articles SET topic=? WHERE id=?", (new_topic, aid))
+        body = f"{title} {desc}"
         names = [r["name"] for r in db.execute("SELECT name FROM article_authors WHERE article_id=?", (aid,))]
         link_people(db, aid, body, names)
         link_orgs(db, aid, body)
