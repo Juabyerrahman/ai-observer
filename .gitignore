@@ -1,0 +1,7 @@
+observer.db
+observer.db-*
+__pycache__/
+*.pyc
+.env
+.firebase/
+digests/

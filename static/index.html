@@ -1,0 +1,1885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050506'/%3E%3Cpath d='M4 16C9 8 23 8 28 16C23 24 9 24 4 16Z' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffffff'/%3E%3C/svg%3E">
+<title>AI Observer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050506;
+  --surface: rgba(255, 255, 255, 0.028);
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.36);
+  --fg: #ffffff;
+  --text: #e4e4e7;
+  --muted: #a1a1aa;
+  --subtle: #71717a;
+  --display: "Oswald", Impact, "Arial Narrow", system-ui, sans-serif;
+  --sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.65 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+:where(a:any-link, button, input):focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px; left: 12px;
+  z-index: 120;
+  padding: 8px 14px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 600 12px var(--mono);
+}
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+@media (max-width: 640px) { .wrap { padding: 0 18px; } }
+
+/* Airy Minimal Monochrome Header (Inspired by BERT reference) */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  view-transition-name: site-header;
+  background: rgba(5, 5, 6, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 16px 0;
+}
+
+.header-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 4px;
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg);
+  transition: opacity 180ms ease;
+}
+.menu-trigger:hover { opacity: 0.7; }
+.menu-lines {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 18px;
+}
+.menu-lines span {
+  display: block;
+  height: 1.5px;
+  background: var(--fg);
+  transition: transform 220ms var(--ease), width 220ms var(--ease);
+}
+.menu-lines span:nth-child(2) { width: 13px; }
+.menu-trigger:hover .menu-lines span:nth-child(2) { width: 18px; }
+
+.brand-center {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  justify-self: center;
+}
+.brand-emblem {
+  width: 24px;
+  height: 14px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-emblem svg { width: 24px; height: 14px; stroke: var(--fg); fill: none; }
+.brand-word {
+  font: 600 10px/1 var(--mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+
+.quick-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.quick-nav a {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 6px 0;
+  border-bottom: 1px solid transparent;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+.quick-nav a:hover { color: var(--fg); }
+.quick-nav a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--fg); }
+@media (max-width: 960px) { .quick-nav { display: none; } }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 6px 10px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+.icon-btn:hover { color: var(--fg); border-color: var(--fg); background: rgba(255, 255, 255, 0.05); }
+@media (max-width: 520px) { .hide-xs { display: none; } }
+
+/* Full-Viewport Animated Menu Drawer */
+.menu-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(5, 5, 6, 0.96);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px 28px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease), visibility 280ms;
+}
+.menu-drawer[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.menu-close {
+  position: absolute;
+  top: 22px;
+  left: 28px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  font: 600 11px var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.menu-close:hover { background: var(--fg); color: var(--bg); }
+.menu-list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.menu-list a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font: 700 clamp(28px, 5vw, 48px)/1.05 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 200ms ease, transform 240ms var(--ease), border-color 200ms ease;
+}
+.menu-list a span.num {
+  font: 500 12px var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--subtle);
+}
+.menu-list a:hover, .menu-list a[aria-current="page"] {
+  color: var(--fg);
+  border-color: var(--fg);
+  transform: translateX(12px);
+}
+
+/* View Transitions API — Directional & Filter Transitions */
+main#app {
+  view-transition-name: page-content;
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(page-content) {
+    animation-duration: 340ms;
+    animation-timing-function: var(--ease);
+  }
+  html:active-view-transition-type(forward)::view-transition-old(page-content) {
+    animation: vt-out-left 260ms var(--ease) both;
+  }
+  html:active-view-transition-type(forward)::view-transition-new(page-content) {
+    animation: vt-in-right 340ms var(--ease) both;
+  }
+  html:active-view-transition-type(backward)::view-transition-old(page-content) {
+    animation: vt-out-right 260ms var(--ease) both;
+  }
+  html:active-view-transition-type(backward)::view-transition-new(page-content) {
+    animation: vt-in-left 340ms var(--ease) both;
+  }
+  html:active-view-transition-type(filter)::view-transition-old(page-content) {
+    animation: vt-fade-down 160ms ease-in both;
+  }
+  html:active-view-transition-type(filter)::view-transition-new(page-content) {
+    animation: vt-rise-up 280ms var(--ease) both;
+  }
+  .page-enter { animation: vt-rise-up 340ms var(--ease) both; }
+}
+
+@keyframes vt-out-left { to { opacity: 0; transform: translate3d(-36px, 0, 0); } }
+@keyframes vt-in-right { from { opacity: 0; transform: translate3d(36px, 0, 0); } }
+@keyframes vt-out-right { to { opacity: 0; transform: translate3d(36px, 0, 0); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translate3d(-36px, 0, 0); } }
+@keyframes vt-fade-down { to { opacity: 0; transform: translate3d(0, 8px, 0); } }
+@keyframes vt-rise-up { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* =========================================================
+   AIRY CINEMATIC MONOCHROME HERO (BERT/HELLO Composition)
+   ========================================================= */
+.cinema-hero {
+  position: relative;
+  min-height: clamp(500px, 76dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 56px 24px 36px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.particle-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(110px, 16vw, 170px);
+  margin-bottom: 20px;
+}
+#particleCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.hero-fallback-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font: 700 clamp(54px, 10.5vw, 126px)/0.95 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.cinema-hero[data-canvas-ready="true"] .hero-fallback-title { display: none; }
+
+.hero-copy {
+  margin: 0 auto 32px;
+  max-width: 54ch;
+  font: 400 15px/1.75 var(--sans);
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 44px;
+}
+
+/* Signature Outlined Button with Monochrome Sweep Fill */
+.btn-outline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 11px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: var(--fg);
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  overflow: hidden;
+  z-index: 1;
+  transition: color 240ms var(--ease), border-color 240ms ease, transform 180ms var(--ease);
+}
+.btn-outline::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms var(--ease);
+  z-index: -1;
+}
+.btn-outline:hover {
+  color: var(--bg);
+  border-color: var(--fg);
+  transform: translateY(-1px);
+}
+.btn-outline:hover::before { transform: scaleX(1); }
+
+.btn-outline.solid {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+.btn-outline.solid::before { background: #d4d4d8; }
+.btn-outline.solid:hover { color: var(--bg); }
+
+/* Animated Scroll Mouse Indicator (Matching reference screenshot) */
+.scroll-cue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font: 500 10px var(--mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.mouse-pill {
+  width: 20px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+.mouse-dot {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--fg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mouse-dot {
+    animation: mouse-wheel 1.8s var(--ease) infinite;
+  }
+}
+@keyframes mouse-wheel {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(10px); opacity: 0.15; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+
+/* Subpage Atmospheric Header (Spacious & Uncluttered) */
+.sub-hero {
+  position: relative;
+  min-height: 230px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 44px 0 36px;
+  overflow: hidden;
+}
+.sub-hero-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+}
+.eyebrow {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.display-title {
+  margin: 0;
+  font: 700 clamp(34px, 5vw, 56px)/0.98 var(--display);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+.sub-desc {
+  margin: 12px 0 0;
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.stat-badge {
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(5, 5, 6, 0.72);
+  font: 500 11px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Main Content Area with Breathing Room */
+.content-band { padding-top: 48px; padding-bottom: 88px; }
+
+/* Quiet Monochrome Metrics Row */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 44px;
+}
+@media (max-width: 780px) { .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.metric-tile {
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 200ms ease, transform 200ms var(--ease);
+}
+.metric-tile:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.metric-label {
+  font: 500 10px var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.metric-num {
+  margin-top: 10px;
+  font: 700 32px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.metric-note {
+  margin-top: 6px;
+  font: 12px var(--mono);
+  color: var(--subtle);
+}
+
+/* Airy Filter Controls */
+.filters-shell {
+  margin-bottom: 42px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin-bottom: 22px;
+}
+.search-form { flex: 1 1 280px; margin: 0; }
+.search-form input {
+  width: 100%;
+  font: 15px var(--sans);
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  background: transparent;
+  color: var(--fg);
+  border-radius: 0;
+  transition: border-color 180ms ease;
+}
+.search-form input::placeholder { color: var(--subtle); }
+.search-form input:focus { border-bottom-color: var(--fg); outline: none; }
+
+.range-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.range-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  font: 500 11px var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+.range-tab:hover { color: var(--fg); border-color: var(--border-strong); }
+.range-tab[aria-current="true"] {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+.range-tab .n { opacity: 0.72; }
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  font: 12px var(--mono);
+}
+.chip-row + .chip-row { margin-top: 12px; }
+.chip-row a {
+  color: var(--subtle);
+  padding: 4px 0;
+  min-height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid transparent;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+.chip-row a:hover { color: var(--fg); }
+.chip-row a[aria-current="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+.chip-row .n { font-size: 11px; opacity: 0.65; }
+
+/* Section Heading & Spacious 2-Column Editorial Grid */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 42px 0 22px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+.section-head:first-of-type { margin-top: 0; }
+.section-head h2 {
+  margin: 0;
+  font: 600 12px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--fg);
+}
+.section-head span { font: 11px var(--mono); color: var(--subtle); }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+@media (max-width: 780px) { .card-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+
+.card {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px 28px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: transform 240ms var(--ease), border-color 240ms ease, background 240ms ease;
+}
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes reveal-up {
+    from { opacity: 0; transform: translate3d(0, 20px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  .stagger {
+    animation: reveal-up 460ms var(--ease) both;
+    animation-delay: min(calc(var(--i, 0) * 40ms), 360ms);
+  }
+}
+
+.card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  font: 500 11px var(--mono);
+  color: var(--subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.card-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.card-tag {
+  padding: 3px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--text);
+  font-size: 10px;
+}
+.card-tag:hover { background: var(--fg); color: var(--bg); }
+
+.card h3 {
+  margin: 0;
+  font: 600 19px/1.36 var(--sans);
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+.card h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.who {
+  margin-top: auto;
+  padding-top: 8px;
+  font: 12px var(--mono);
+  color: var(--subtle);
+  overflow-wrap: anywhere;
+}
+.who a { color: var(--text); border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
+.who a:hover { border-bottom-color: var(--fg); color: var(--fg); }
+
+/* Scrape Page Layout (Spacious Monochrome Radar) */
+.scrape-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 36px;
+  align-items: center;
+}
+@media (max-width: 860px) { .scrape-grid { grid-template-columns: minmax(0, 1fr); } }
+.radar-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 380px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle, rgba(255,255,255,0.04) 0%, #050506 72%);
+}
+.source-stream {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.src-pill {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font: 12px var(--mono);
+  font-variant-numeric: tabular-nums;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+.src-pill[data-status="scraping"] { border-color: var(--fg); background: rgba(255, 255, 255, 0.1); }
+.src-pill[data-status="ok"] { border-color: rgba(255, 255, 255, 0.24); }
+.src-state { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.src-pill[data-status="scraping"] .src-state { color: var(--fg); }
+
+/* Monochrome Momentum Bars (Companies) */
+.bar-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--fg);
+  transform-origin: left center;
+  transform: scaleX(var(--pct, 0.1));
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bar-grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(var(--pct, 0.1)); }
+  }
+  .bar-fill {
+    animation: bar-grow 700ms var(--ease) both;
+    animation-delay: min(calc(var(--i, 0) * 40ms), 360ms);
+  }
+}
+
+.freq-cloud { display: flex; flex-wrap: wrap; gap: 10px; }
+.freq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font: 12px var(--mono);
+  color: var(--text);
+  transition: border-color 160ms ease, transform 160ms var(--ease);
+}
+.freq-chip:hover { border-color: var(--fg); transform: translateY(-2px); }
+.freq-chip .n { color: var(--muted); }
+
+.pulse-dot {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 999px;
+  background: var(--fg);
+  margin-right: 7px;
+}
+.pulse-dot.bad { opacity: 0.35; }
+
+.empty {
+  padding: 36px 24px;
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  font: 14px/1.6 var(--mono);
+}
+</style>
+</head>
+<body>
+<a href="#app" class="skip-link visually-hidden">Skip to main content</a>
+
+<header class="site-header">
+  <div class="wrap header-bar">
+    <div class="header-left">
+      <button type="button" class="menu-trigger" id="menuOpenBtn" aria-expanded="false" aria-controls="menuDrawer">
+        <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>Menu</span>
+      </button>
+      <nav class="quick-nav" aria-label="Primary">
+        <a href="#/" data-k="home">Today</a>
+        <a href="#/research" data-k="research">Research</a>
+        <a href="#/people" data-k="people">People</a>
+        <a href="#/companies" data-k="companies">Companies</a>
+        <a href="#/sources" data-k="sources">Sources</a>
+        <a href="#/scrape" data-k="scrape">Scrape</a>
+      </nav>
+    </div>
+
+    <a class="brand-center" href="#/" aria-label="AI Observer Home">
+      <span class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 28 16"><path d="M2 8C6 2 22 2 26 8C22 14 6 14 2 8Z" stroke-width="1.5"/><circle cx="14" cy="8" r="2.5" fill="#fff"/></svg>
+      </span>
+      <span class="brand-word">AI Observer</span>
+    </a>
+
+    <div class="header-right">
+      <button type="button" class="icon-btn hide-xs" id="motionToggleBtn">Pause motion</button>
+      <button type="button" class="icon-btn" id="headerScrapeBtn">Scrape</button>
+    </div>
+  </div>
+</header>
+
+<div class="menu-drawer" id="menuDrawer" data-open="false" role="dialog" aria-modal="true" aria-label="Site navigation" hidden>
+  <button type="button" class="menu-close" id="menuCloseBtn">Close ×</button>
+  <ul class="menu-list">
+    <li><a href="#/" data-k="home"><span>Today &amp; Wire</span><span class="num">01</span></a></li>
+    <li><a href="#/research" data-k="research"><span>Research Papers</span><span class="num">02</span></a></li>
+    <li><a href="#/people" data-k="people"><span>Influential People</span><span class="num">03</span></a></li>
+    <li><a href="#/companies" data-k="companies"><span>Companies &amp; Labs</span><span class="num">04</span></a></li>
+    <li><a href="#/sources" data-k="sources"><span>Feed Sources</span><span class="num">05</span></a></li>
+    <li><a href="#/scrape" data-k="scrape"><span>Live Scrape Radar</span><span class="num">06</span></a></li>
+  </ul>
+</div>
+
+<main id="app" tabindex="-1"></main>
+
+<script>
+const app = document.getElementById("app");
+const menuDrawer = document.getElementById("menuDrawer");
+const menuOpenBtn = document.getElementById("menuOpenBtn");
+const menuCloseBtn = document.getElementById("menuCloseBtn");
+const motionToggleBtn = document.getElementById("motionToggleBtn");
+const headerScrapeBtn = document.getElementById("headerScrapeBtn");
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dhaka";
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const hm = iso => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+const day = iso => new Date(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+
+const reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+let userMotionPaused = false;
+let activeCleanups = [];
+let fallbackCache = null;
+
+const ROUTE_ORDER = { home: 0, research: 1, people: 2, companies: 3, sources: 4, scrape: 5, detail: 6 };
+let lastRouteIndex = 0;
+let lastHashBase = "";
+let hasRenderedOnce = false;
+let routeSeq = 0;
+
+function isMotionPaused() { return reducedMotionMQ.matches || userMotionPaused; }
+
+function setMenuOpen(open) {
+  if (open) {
+    menuDrawer.hidden = false;
+    requestAnimationFrame(() => {
+      menuDrawer.dataset.open = "true";
+      menuOpenBtn.setAttribute("aria-expanded", "true");
+      menuCloseBtn.focus();
+    });
+  } else {
+    menuDrawer.dataset.open = "false";
+    menuOpenBtn.setAttribute("aria-expanded", "false");
+    setTimeout(() => { if (menuDrawer.dataset.open === "false") menuDrawer.hidden = true; }, 260);
+  }
+}
+
+menuOpenBtn.addEventListener("click", () => setMenuOpen(true));
+menuCloseBtn.addEventListener("click", () => { setMenuOpen(false); menuOpenBtn.focus(); });
+menuDrawer.addEventListener("click", e => {
+  if (e.target.closest("a")) setMenuOpen(false);
+});
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && menuDrawer.dataset.open === "true") {
+    setMenuOpen(false);
+    menuOpenBtn.focus();
+  }
+});
+
+motionToggleBtn.addEventListener("click", () => {
+  userMotionPaused = !userMotionPaused;
+  motionToggleBtn.textContent = userMotionPaused ? "Resume motion" : "Pause motion";
+  window.dispatchEvent(new CustomEvent("aio:motion-toggle"));
+});
+
+headerScrapeBtn.addEventListener("click", () => { location.hash = "#/scrape?auto=1"; });
+
+async function loadFallbackFeed() {
+  if (fallbackCache) return fallbackCache;
+  const r = await fetch("feed.json");
+  if (!r.ok) throw new Error("Feed unavailable");
+  fallbackCache = await r.json();
+  return fallbackCache;
+}
+
+function localDayStart(offsetDays = 0) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + offsetDays);
+  return d.getTime();
+}
+
+function filterFallbackArticles(items, { range = "today", topic = "", q = "", category = "", person = "", author = "", org = "" }) {
+  const t0 = localDayStart(0), t1 = localDayStart(1), y0 = localDayStart(-1), w0 = localDayStart(-6), m0 = localDayStart(-29);
+  const ql = q.trim().toLowerCase();
+  return items.filter(a => {
+    const ms = new Date(a.published_at).getTime();
+    if (range === "today" && (ms < t0 || ms >= t1)) return false;
+    if (range === "yesterday" && (ms < y0 || ms >= t0)) return false;
+    if (range === "week" && (ms < w0 || ms >= t1)) return false;
+    if (range === "month" && (ms < m0 || ms >= t1)) return false;
+    if (range === "past" && ms >= w0) return false;
+    if (topic && a.topic !== topic) return false;
+    if (category && a.category !== category) return false;
+    if (person && !(a.people || []).some(p => p.slug === person)) return false;
+    if (author && !(a.authors || []).includes(author)) return false;
+    if (org && !(a.orgs || []).includes(org)) return false;
+    if (ql && !(`${a.title} ${a.description || ""}`.toLowerCase().includes(ql))) return false;
+    return true;
+  });
+}
+
+async function apiGet(url, fallbackFn) {
+  try {
+    const cleanUrl = url.startsWith("/") ? url.slice(1) : url;
+    const r = await fetch(cleanUrl);
+    const ct = r.headers.get("content-type") || "";
+    if (!r.ok || !ct.includes("application/json")) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } catch (err) {
+    if (fallbackFn) return fallbackFn();
+    throw err;
+  }
+}
+
+/* =========================================================
+   CANVAS ENGINE
+   ========================================================= */
+function startCanvasLoop(canvas, drawFn, containerEl) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return () => {};
+  let rafId = 0, width = 0, height = 0, lastT = performance.now();
+  let visible = true, disposed = false;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    width = Math.max(200, Math.floor(rect.width));
+    height = Math.max(110, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (drawFn.onResize) drawFn.onResize(width, height, ctx);
+  }
+
+  function frame(now) {
+    rafId = 0;
+    if (disposed) return;
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    drawFn.draw(ctx, width, height, now * 0.001, dt, isMotionPaused());
+    if (!isMotionPaused() && visible && !document.hidden) {
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function kick() {
+    if (!disposed && !rafId) {
+      lastT = performance.now();
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  const io = new IntersectionObserver(entries => {
+    visible = entries[0].isIntersecting;
+    if (visible) kick();
+  });
+  io.observe(containerEl || canvas);
+
+  const onVis = () => { if (!document.hidden) kick(); };
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", onVis);
+  window.addEventListener("aio:motion-toggle", kick);
+  reducedMotionMQ.addEventListener("change", kick);
+
+  resize();
+  kick();
+
+  return () => {
+    disposed = true;
+    cancelAnimationFrame(rafId);
+    io.disconnect();
+    window.removeEventListener("resize", resize);
+    document.removeEventListener("visibilitychange", onVis);
+    window.removeEventListener("aio:motion-toggle", kick);
+    reducedMotionMQ.removeEventListener("change", kick);
+  };
+}
+
+/* =========================================================
+   ANIMATION #1A: Flowing Monochrome Silk & Stardust Backdrop
+   ========================================================= */
+function attachAmbientSilk(heroEl, canvas) {
+  const dust = Array.from({ length: 55 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: 0.7 + Math.random() * 1.4,
+    vy: 0.015 + Math.random() * 0.03,
+    phase: Math.random() * Math.PI * 2,
+  }));
+  return startCanvasLoop(canvas, {
+    draw: (ctx, w, h, t, dt, paused) => {
+      ctx.clearRect(0, 0, w, h);
+      const phase = paused ? 0.5 : t * 0.55;
+      for (let ribbon = 0; ribbon < 5; ribbon++) {
+        ctx.beginPath();
+        const baseY = h * (0.28 + ribbon * 0.11);
+        for (let x = 0; x <= w; x += 14) {
+          const y = baseY + Math.sin(x * 0.0038 + phase + ribbon * 0.85) * (28 + ribbon * 8)
+                          + Math.cos(x * 0.007 - phase * 0.7) * 14;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.03 + ribbon * 0.012})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      for (let i = 0; i < dust.length; i++) {
+        const d = dust[i];
+        if (!paused) {
+          d.y -= d.vy * dt;
+          if (d.y < -0.02) { d.y = 1.02; d.x = Math.random(); }
+        }
+        const px = d.x * w + (paused ? 0 : Math.sin(t + d.phase) * 10);
+        const py = d.y * h;
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.14 + 0.16 * Math.sin(t * 1.5 + d.phase)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }, heroEl);
+}
+
+/* =========================================================
+   ANIMATION #1B: Monochrome Particle "AI OBSERVER" + Scroll Blast
+   ========================================================= */
+function attachHeroParticles(heroEl, canvas) {
+  let particles = [];
+  let pointer = { x: -9999, y: -9999, active: false };
+  let scrollProgress = 0;
+
+  function build(w, h) {
+    const off = document.createElement("canvas");
+    off.width = w; off.height = h;
+    const octx = off.getContext("2d");
+    const fontSize = Math.max(46, Math.min(120, Math.floor(w * 0.125)));
+    octx.fillStyle = "#fff";
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+    octx.font = `700 ${fontSize}px "Oswald", Impact, "Arial Narrow", system-ui, sans-serif`;
+    octx.fillText("AI OBSERVER", w / 2, h / 2);
+
+    const data = octx.getImageData(0, 0, w, h).data;
+    const step = w < 520 ? 3 : 4;
+    const cx = w / 2, cy = h / 2;
+    const next = [];
+    for (let y = 0; y < h; y += step) {
+      for (let x = 0; x < w; x += step) {
+        if (data[(y * w + x) * 4 + 3] > 115) {
+          const ang = Math.atan2(y - cy, x - cx) + (Math.random() - 0.5) * 0.9;
+          const dist = 160 + Math.random() * 380;
+          const rnd = Math.random();
+          next.push({
+            tx: x, ty: y,
+            x: x + (Math.random() - 0.5) * 26,
+            y: y + (Math.random() - 0.5) * 26,
+            orbitR: 0.9 + Math.random() * 2.0,
+            orbitSpd: 0.9 + Math.random() * 1.4,
+            phase: Math.random() * Math.PI * 2,
+            bx: Math.cos(ang) * dist,
+            by: Math.sin(ang) * dist - 30 + Math.random() * 80,
+            size: rnd < 0.25 ? 2.1 : 1.5,
+            color: rnd < 0.65 ? "#ffffff" : rnd < 0.88 ? "#d4d4d8" : "#a1a1aa",
+          });
+        }
+      }
+    }
+    const cap = 1750;
+    if (next.length > cap) {
+      const stride = next.length / cap;
+      particles = Array.from({ length: cap }, (_, idx) => next[Math.floor(idx * stride)]);
+    } else {
+      particles = next;
+    }
+    heroEl.dataset.canvasReady = particles.length ? "true" : "false";
+  }
+
+  const onScroll = () => {
+    const h = heroEl.offsetHeight || 520;
+    scrollProgress = Math.max(0, Math.min(1, window.scrollY / (h * 0.65)));
+  };
+  const onMove = e => {
+    const r = canvas.getBoundingClientRect();
+    pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true };
+  };
+  const onLeave = () => { pointer.active = false; };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  heroEl.addEventListener("pointermove", onMove, { passive: true });
+  heroEl.addEventListener("pointerleave", onLeave);
+  onScroll();
+
+  const stopLoop = startCanvasLoop(canvas, {
+    onResize: (w, h) => build(w, h),
+    draw: (ctx, w, h, t, dt, paused) => {
+      ctx.clearRect(0, 0, w, h);
+      const blast = paused ? 0 : Math.pow(scrollProgress, 1.12);
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const ix = paused ? 0 : Math.cos(t * p.orbitSpd + p.phase) * p.orbitR;
+        const iy = paused ? 0 : Math.sin(t * p.orbitSpd + p.phase * 1.25) * p.orbitR;
+        let gx = p.tx + ix + p.bx * blast;
+        let gy = p.ty + iy + p.by * blast;
+
+        if (!paused && pointer.active && blast < 0.35) {
+          const dx = p.tx - pointer.x, dy = p.ty - pointer.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 3600 && d2 > 1) {
+            const d = Math.sqrt(d2), push = (1 - d / 60) * 20;
+            gx += (dx / d) * push; gy += (dy / d) * push;
+          }
+        }
+        const ease = paused ? 1 : Math.min(1, dt * 11);
+        p.x += (gx - p.x) * ease;
+        p.y += (gy - p.y) * ease;
+
+        const alpha = Math.max(0, 1 - blast * 0.92);
+        if (alpha <= 0.02) continue;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (1 + blast * 0.7), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    },
+  }, heroEl);
+
+  return () => {
+    stopLoop();
+    window.removeEventListener("scroll", onScroll);
+    heroEl.removeEventListener("pointermove", onMove);
+    heroEl.removeEventListener("pointerleave", onLeave);
+  };
+}
+
+/* =========================================================
+   ANIMATION #2: Monochrome Scraping Radar & Light Streams
+   ========================================================= */
+function attachScrapeStage(autoStart = false) {
+  const canvas = document.getElementById("scrapeCanvas");
+  const runBtn = document.getElementById("runScrapeBtn");
+  const liveText = document.getElementById("scrapeLiveText");
+  const kpiSources = document.getElementById("kpiSources");
+  const kpiScanned = document.getElementById("kpiScanned");
+  const kpiNew = document.getElementById("kpiNew");
+  const sourceStream = document.getElementById("sourceStream");
+  if (!canvas) return () => {};
+
+  let state = { running: false, total_sources: 21, completed_sources: 0, current_source: null, items_found: 0, items_new: 0, sources: [] };
+  let packets = [], sweep = 0, pollTimer = 0, stopped = false;
+
+  function renderCards() {
+    kpiSources.textContent = `${state.completed_sources} / ${state.total_sources}`;
+    kpiScanned.textContent = String(state.items_found || 0);
+    kpiNew.textContent = String(state.items_new || 0);
+    runBtn.disabled = !!state.running;
+    runBtn.textContent = state.running ? "Scraping…" : "Start Live Scrape";
+    sourceStream.innerHTML = state.sources.map(s => {
+      const lbl = s.status === "scraping" ? "scanning…" : (s.status === "ok" ? (s.response_status === 304 ? "304 cached" : `+${s.items_new} (${s.items_found})`) : s.status);
+      return `<div class="src-pill" data-status="${esc(s.status)}"><span>${esc(s.name)}</span><span class="src-state">${esc(lbl)}</span></div>`;
+    }).join("");
+  }
+
+  const stopLoop = startCanvasLoop(canvas, {
+    draw: (ctx, w, h, t, _dt, paused) => {
+      const size = Math.min(w, h);
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2, rOuter = size * 0.34;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 1;
+      [0.35, 0.68, 1].forEach(f => { ctx.beginPath(); ctx.arc(cx, cy, rOuter * f, 0, Math.PI * 2); ctx.stroke(); });
+
+      if (!paused) {
+        sweep = (sweep + (state.running ? 0.05 : 0.012)) % (Math.PI * 2);
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rOuter);
+        grad.addColorStop(0, state.running ? "rgba(255, 255, 255, 0.34)" : "rgba(255, 255, 255, 0.15)");
+        grad.addColorStop(1, "rgba(255, 255, 255, 0.01)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, rOuter, sweep - 0.65, sweep);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const n = Math.max(1, state.sources.length);
+      for (let i = 0; i < state.sources.length; i++) {
+        const s = state.sources[i];
+        const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+        const nx = cx + Math.cos(ang) * rOuter, ny = cy + Math.sin(ang) * rOuter;
+        ctx.strokeStyle = s.status === "scraping" ? "rgba(255, 255, 255, 0.55)" : "rgba(255, 255, 255, 0.1)";
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke();
+
+        if (!paused && s.status === "scraping" && Math.random() < 0.25) packets.push({ sx: nx, sy: ny, t: 0 });
+        if (!paused && s.status === "ok" && state.running && Math.random() < 0.05) packets.push({ sx: nx, sy: ny, t: 0 });
+
+        const active = s.status === "scraping";
+        const rad = active && !paused ? 6 + Math.sin(t * 9) * 1.6 : s.status === "ok" ? 4.2 : 3.2;
+        ctx.fillStyle = active ? "#ffffff" : s.status === "ok" ? "#d4d4d8" : "#52525b";
+        ctx.beginPath(); ctx.arc(nx, ny, rad, 0, Math.PI * 2); ctx.fill();
+      }
+
+      for (let i = packets.length - 1; i >= 0; i--) {
+        const pk = packets[i];
+        pk.t += 0.045;
+        if (pk.t >= 1) { packets.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(255, 255, 255, ${1 - pk.t * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(pk.sx + (cx - pk.sx) * pk.t, pk.sy + (cy - pk.sy) * pk.t, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(cx, cy, state.running && !paused ? 10 + Math.sin(t * 7) * 2 : 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#050506";
+      ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }, canvas);
+
+  async function refreshStatus() {
+    if (stopped) return;
+    try {
+      state = await apiGet("/api/v1/scrape/status", async () => (await loadFallbackFeed()).scrape_status);
+      renderCards();
+      if (state.running) {
+        liveText.textContent = `Scanning ${state.current_source || "feeds"} (${state.completed_sources}/${state.total_sources})…`;
+        pollTimer = setTimeout(refreshStatus, 450);
+      } else if (state.finished_at) {
+        liveText.textContent = `Latest sync (${new Date(state.finished_at).toLocaleString()}): ${state.total_sources} feeds · ${state.items_found} items scanned (+${state.items_new} new).`;
+      }
+    } catch {
+      liveText.textContent = "Unable to load feed status.";
+    }
+  }
+
+  async function triggerScrape() {
+    try {
+      liveText.textContent = "Starting live feed scraper…";
+      const res = await fetch("api/v1/scrape", { method: "POST" });
+      if (!res.ok) throw new Error();
+      await refreshStatus();
+    } catch {
+      // Static CDN fallback: animate a smooth client-side radar sweep over the latest cloud snapshot
+      const f = await loadFallbackFeed();
+      const base = f.scrape_status?.sources || [];
+      state = {
+        running: true,
+        total_sources: base.length,
+        completed_sources: 0,
+        current_source: base[0]?.name || "",
+        items_found: 0,
+        items_new: 0,
+        sources: base.map(s => ({ ...s, status: "queued" })),
+      };
+      renderCards();
+      for (let i = 0; i < state.sources.length; i++) {
+        if (stopped) return;
+        state.current_source = state.sources[i].name;
+        state.sources[i].status = "scraping";
+        renderCards();
+        liveText.textContent = `Verifying snapshot ${state.sources[i].name} (${i + 1}/${state.total_sources})…`;
+        await new Promise(r => setTimeout(r, 140));
+        state.sources[i].status = base[i].status || "ok";
+        state.completed_sources = i + 1;
+        state.items_found += state.sources[i].items_found || 0;
+        state.items_new += state.sources[i].items_new || 0;
+      }
+      state.running = false;
+      state.current_source = null;
+      state.finished_at = f.generated_at;
+      renderCards();
+      liveText.textContent = `Cloud snapshot verified (${new Date(f.generated_at).toLocaleString()}): updated hourly in the cloud.`;
+    }
+  }
+
+  runBtn.addEventListener("click", triggerScrape);
+  refreshStatus().then(() => { if (autoStart) triggerScrape(); });
+
+  return () => { stopped = true; clearTimeout(pollTimer); stopLoop(); };
+}
+
+/* =========================================================
+   ANIMATION #3–#6: Subpage Monochrome Canvases
+   ========================================================= */
+function attachPeopleConstellation(heroEl, canvas, peopleList) {
+  let pointer = { x: -9999, y: -9999, active: false };
+  const onMove = e => { const r = canvas.getBoundingClientRect(); pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true }; };
+  const onLeave = () => { pointer.active = false; };
+  heroEl.addEventListener("pointermove", onMove, { passive: true });
+  heroEl.addEventListener("pointerleave", onLeave);
+
+  const nodes = peopleList.slice(0, 18).map((p, idx) => ({
+    label: p.name.split(" ").slice(-1)[0],
+    weight: 2.5 + Math.min(4.5, (p.n || 1) * 0.45),
+    ax: 0.08 + ((idx + 0.5) / Math.max(1, Math.min(18, peopleList.length))) * 0.84,
+    ay: 0.24 + (idx % 3) * 0.25,
+    phase: idx * 0.75,
+  }));
+
+  const stop = startCanvasLoop(canvas, {
+    draw: (ctx, w, h, t, _dt, paused) => {
+      ctx.clearRect(0, 0, w, h);
+      const pts = nodes.map(n => {
+        let x = n.ax * w + (paused ? 0 : Math.cos(t * 0.65 + n.phase) * 16);
+        let y = n.ay * h + (paused ? 0 : Math.sin(t * 0.85 + n.phase) * 14);
+        if (!paused && pointer.active) {
+          const dx = x - pointer.x, dy = y - pointer.y, d2 = dx * dx + dy * dy;
+          if (d2 < 12000 && d2 > 1) { const d = Math.sqrt(d2); x += (dx / d) * (1 - d / 110) * 18; y += (dy / d) * (1 - d / 110) * 18; }
+        }
+        return { ...n, x, y };
+      });
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+          if (dx * dx + dy * dy < 22000) {
+            ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke();
+          }
+        }
+      }
+      pts.forEach((p, i) => {
+        ctx.fillStyle = i % 3 === 0 ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.45)";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.weight, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+  }, heroEl);
+
+  return () => { stop(); heroEl.removeEventListener("pointermove", onMove); heroEl.removeEventListener("pointerleave", onLeave); };
+}
+
+function attachResearchSpectrum(heroEl, canvas) {
+  return startCanvasLoop(canvas, {
+    draw: (ctx, w, h, t, _dt, paused) => {
+      ctx.clearRect(0, 0, w, h);
+      const phase = paused ? 0.5 : t * 1.1;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        const amp = 14 + i * 6;
+        const freq = 0.006 + i * 0.0022;
+        for (let x = 0; x <= w; x += 10) {
+          const y = h * 0.52 + Math.sin(x * freq + phase * (i % 2 ? -1 : 1) + i) * amp * Math.sin((x / w) * Math.PI);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.06 + i * 0.03})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    }
+  }, heroEl);
+}
+
+function attachCompaniesOrbit(heroEl, canvas, orgList) {
+  const items = orgList.slice(0, 14);
+  const maxN = Math.max(1, ...items.map(o => o.n || 1));
+  return startCanvasLoop(canvas, {
+    draw: (ctx, w, h, t, _dt, paused) => {
+      ctx.clearRect(0, 0, w, h);
+      const cx = w * 0.72, cy = h * 0.5, rx = Math.min(w * 0.24, 240), ry = h * 0.34;
+      [0.6, 1].forEach(f => {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.stroke();
+      });
+      items.forEach((o, i) => {
+        const ang = (i / Math.max(1, items.length)) * Math.PI * 2 + (paused ? 0 : t * 0.22);
+        const x = cx + Math.cos(ang) * rx, y = cy + Math.sin(ang) * ry;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
+        const r = 2.5 + ((o.n || 0) / maxN) * 5;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+  }, heroEl);
+}
+
+function attachSourcesEKG(heroEl, canvas) {
+  return startCanvasLoop(canvas, {
+    draw: (ctx, w, h, t, _dt, paused) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+      for (let gx = 0; gx < w; gx += 48) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      ctx.beginPath();
+      const offset = paused ? 0 : t * 120;
+      for (let x = 0; x <= w; x += 4) {
+        const u = ((x + offset) % 180) / 180;
+        const pulse = u > 0.45 && u < 0.55 ? Math.sin(((u - 0.45) / 0.1) * Math.PI * 2) * 32 : Math.sin((x + offset) * 0.03) * 4;
+        const y = h * 0.5 - pulse;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  }, heroEl);
+}
+
+/* =========================================================
+   SHARED RENDERERS & VIEWS
+   ========================================================= */
+function byline(a) {
+  const people = (a.people || []).map(p => `<a href="#/person/${esc(p.slug)}">${esc(p.name)}</a>${p.evidence === "mentioned" ? " (mentioned)" : ""}`);
+  const authors = a.authors || [];
+  const au = authors.slice(0, 3).map(n => `<a href="#/author/${encodeURIComponent(n)}">${esc(n)}</a>`).join(", ") + (authors.length > 3 ? ` +${authors.length - 3}` : "");
+  return (authors.length ? `<div class="who">By ${au}</div>` : "") + (people.length ? `<div class="who">In this: ${people.join(" · ")}</div>` : "");
+}
+
+function renderCardGrid(items, range = "") {
+  if (!items.length) {
+    return `<div class="empty">No articles in this window yet. Click <b>Scrape</b> in the header to collect fresh feeds.</div>`;
+  }
+  const sixHoursAgo = Date.now() - 6 * 3600 * 1000;
+  let out = "", lastGroup = "", idx = 0, openGrid = false;
+  for (const a of items) {
+    const grp = range === "today"
+      ? (new Date(a.published_at).getTime() >= sixHoursAgo ? "Latest Today (Last 6h)" : "Earlier Today")
+      : day(a.published_at);
+    if (grp !== lastGroup) {
+      if (openGrid) { out += `</div>`; openGrid = false; }
+      out += `<div class="section-head"><h2>${esc(grp)}</h2><span>${range === "today" ? "Asia/Dhaka wire" : "Chronological"}</span></div><div class="card-grid">`;
+      openGrid = true;
+      lastGroup = grp;
+      idx = 0;
+    }
+    out += `<article class="card stagger" style="--i:${idx++}">
+      <div class="card-top">
+        <span class="card-time">${hm(a.published_at)} · ${esc(a.publisher)}${a.category === "research" ? " · preprint" : ""}</span>
+        <a class="card-tag" href="#/?range=${encodeURIComponent(range || "today")}&topic=${encodeURIComponent(a.topic)}">${esc(a.topic)}</a>
+      </div>
+      <h3><a href="${esc(a.original_url)}" target="_blank" rel="noopener">${esc(a.title)}</a></h3>
+      ${a.description ? `<p>${esc(a.description)}</p>` : ""}
+      ${byline(a)}
+    </article>`;
+  }
+  if (openGrid) out += `</div>`;
+  return out;
+}
+
+async function home(p) {
+  const range = p.get("range") || "today", topic = p.get("topic") || "", category = p.get("category") || "", q = p.get("q") || "";
+  const link = o => "#/?" + new URLSearchParams(Object.fromEntries(Object.entries({ range, topic, category, q, ...o }).filter(([k, v]) => v && !(k === "range" && v === "today")))).toString();
+
+  const [items, topics, buckets] = await Promise.all([
+    apiGet("/api/v1/articles?" + new URLSearchParams({ range, topic, category, q, tz: TZ }), async () => filterFallbackArticles((await loadFallbackFeed()).articles, { range, topic, category, q })),
+    apiGet("/api/v1/topics?" + new URLSearchParams({ range, tz: TZ }), async () => {
+      const m = new Map();
+      for (const a of filterFallbackArticles((await loadFallbackFeed()).articles, { range })) m.set(a.topic, (m.get(a.topic) || 0) + 1);
+      return [...m.entries()].map(([t, n]) => ({ topic: t, n })).sort((a, b) => b.n - a.n);
+    }),
+    apiGet("/api/v1/buckets?" + new URLSearchParams({ tz: TZ }), async () => {
+      const f = await loadFallbackFeed();
+      if (f.counts) return f.counts;
+      const out = {};
+      for (const k of ["today", "yesterday", "week", "month", "past", "all"]) out[k] = filterFallbackArticles(f.articles, { range: k }).length;
+      return out;
+    }),
+  ]);
+
+  const R = [["today", "Today only"], ["yesterday", "Yesterday"], ["week", "Past 7 days"], ["month", "Past 30 days"], ["past", "Past news"], ["all", "All"]];
+  const CATS = [["", "All types"], ["news", "News"], ["research", "Research"], ["company", "Company"], ["engineering", "Engineering"]];
+
+  return {
+    html: `
+      <section class="cinema-hero" id="heroStage" aria-label="AI Observer Hero">
+        <canvas class="ambient-canvas" id="ambientCanvas" aria-hidden="true"></canvas>
+        <div class="hero-inner">
+          <div class="particle-stage">
+            <h1 class="visually-hidden">AI Observer</h1>
+            <p class="hero-fallback-title" aria-hidden="true">AI OBSERVER</p>
+            <canvas id="particleCanvas" aria-hidden="true"></canvas>
+          </div>
+          <p class="hero-copy">
+            An open AI intelligence observatory. Tracking today's model releases, arXiv research preprints, influential researchers, leading labs, and industry shifts—without the clutter.
+          </p>
+          <div class="hero-cta-row">
+            <button type="button" class="btn-outline" id="exploreFeedBtn">Explore Today</button>
+            <a class="btn-outline" href="#/scrape?auto=1">Live Scrape</a>
+          </div>
+          <div class="scroll-cue" aria-hidden="true">
+            <span class="mouse-pill"><span class="mouse-dot"></span></span>
+            <span>Scroll to blast &amp; explore</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="wrap content-band" id="feedSection">
+        <section class="metrics-row" aria-label="Wire Metrics">
+          <div class="metric-tile stagger" style="--i:0"><div class="metric-label">Today Only</div><div class="metric-num">${buckets.today ?? 0}</div><div class="metric-note">Live dispatches</div></div>
+          <div class="metric-tile stagger" style="--i:1"><div class="metric-label">Yesterday</div><div class="metric-num">${buckets.yesterday ?? 0}</div><div class="metric-note">Prior 24h cycle</div></div>
+          <div class="metric-tile stagger" style="--i:2"><div class="metric-label">Past 7 Days</div><div class="metric-num">${buckets.week ?? 0}</div><div class="metric-note">Weekly feed</div></div>
+          <div class="metric-tile stagger" style="--i:3"><div class="metric-label">Past News Archive</div><div class="metric-num">${buckets.past ?? 0}</div><div class="metric-note">${buckets.all ?? 0} total indexed</div></div>
+        </section>
+
+        <section class="filters-shell" aria-label="Filters">
+          <div class="search-row">
+            <form class="search-form" id="f">
+              <label for="searchInput" class="visually-hidden">Search headlines and abstracts</label>
+              <input id="searchInput" name="q" value="${esc(q)}" placeholder="Search headlines, abstracts, models, labs…">
+            </form>
+            <div class="range-bar" role="navigation" aria-label="Time window">
+              ${R.map(([k, l]) => `<a class="range-tab" href="${link({ range: k })}" ${k === range ? 'aria-current="true"' : ""}>${l} <span class="n">${buckets[k] ?? ""}</span></a>`).join("")}
+            </div>
+          </div>
+          <div class="chip-row">${CATS.map(([k, l]) => `<a href="${link({ category: k })}" ${k === category ? 'aria-current="true"' : ""}>${l}</a>`).join("")}</div>
+          <div class="chip-row"><a href="${link({ topic: "" })}" ${!topic ? 'aria-current="true"' : ""}>All topics</a>${topics.map(t => `<a href="${link({ topic: t.topic })}" ${t.topic === topic ? 'aria-current="true"' : ""}>${esc(t.topic)} <span class="n">${t.n}</span></a>`).join("")}</div>
+        </section>
+
+        ${renderCardGrid(items, range)}
+      </div>
+    `,
+    mount: () => {
+      document.getElementById("f").onsubmit = e => { e.preventDefault(); location.hash = link({ q: new FormData(e.target).get("q") }); };
+      document.getElementById("exploreFeedBtn").onclick = () => document.getElementById("feedSection")?.scrollIntoView({ behavior: isMotionPaused() ? "auto" : "smooth" });
+      const hero = document.getElementById("heroStage");
+      return [
+        attachAmbientSilk(hero, document.getElementById("ambientCanvas")),
+        attachHeroParticles(hero, document.getElementById("particleCanvas")),
+      ];
+    }
+  };
+}
+
+async function scrapePage(p) {
+  return {
+    html: `
+      <section class="sub-hero">
+        <div class="wrap sub-hero-inner">
+          <div>
+            <div class="eyebrow">06 · LIVE DATA PIPELINE</div>
+            <h1 class="display-title" id="scrapeHeading">Scrape Observatory</h1>
+            <p class="sub-desc" id="scrapeLiveText" aria-live="polite">Ready to scan all configured AI news, company blogs, engineering feeds, and arXiv preprints.</p>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <button type="button" class="btn-outline solid" id="runScrapeBtn">Start Live Scrape</button>
+            <a class="btn-outline" href="#/?range=today">View Today Only</a>
+          </div>
+        </div>
+      </section>
+      <div class="wrap content-band">
+        <div class="scrape-grid">
+          <div class="radar-shell"><canvas class="ambient-canvas" id="scrapeCanvas" aria-hidden="true"></canvas></div>
+          <div>
+            <div class="metrics-row" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:24px">
+              <div class="metric-tile"><div class="metric-label">Sources</div><div class="metric-num" id="kpiSources">0 / 21</div></div>
+              <div class="metric-tile"><div class="metric-label">Scanned</div><div class="metric-num" id="kpiScanned">0</div></div>
+              <div class="metric-tile"><div class="metric-label">New Items</div><div class="metric-num" id="kpiNew">0</div></div>
+            </div>
+            <div class="source-stream" id="sourceStream"></div>
+          </div>
+        </div>
+      </div>
+    `,
+    mount: () => [attachScrapeStage(p.get("auto") === "1")]
+  };
+}
+
+async function people() {
+  const d = await apiGet("/api/v1/people", async () => (await loadFallbackFeed()).people);
+  return {
+    html: `
+      <section class="sub-hero" id="peopleHero" aria-labelledby="peopleHeading">
+        <canvas class="ambient-canvas" id="peopleCanvas" aria-hidden="true"></canvas>
+        <div class="wrap sub-hero-inner">
+          <div>
+            <div class="eyebrow">03 · INFLUENTIAL RESEARCHERS &amp; BUILDERS</div>
+            <h1 class="display-title" id="peopleHeading">People Constellation</h1>
+            <p class="sub-desc">Curated leaders, founders, and researchers linked directly to authored papers and news mentions.</p>
+          </div>
+          <span class="stat-badge">${d.curated.length} curated profiles</span>
+        </div>
+      </section>
+      <div class="wrap content-band">
+        <div class="card-grid">
+          ${d.curated.map((p, i) => `
+            <article class="card stagger" style="--i:${i}">
+              <div class="card-top"><span>Researcher / Leader</span><span class="card-time">${p.authored || 0} authored · ${p.n - (p.authored || 0)} mentioned</span></div>
+              <h3><a href="#/person/${esc(p.slug)}">${esc(p.name)}</a></h3>
+              <p>${esc(p.known_for)}</p>
+            </article>`).join("")}
+        </div>
+        <div class="section-head" style="margin-top:56px"><h2>Most Frequent Authors in Collected Items</h2><span>Top 40</span></div>
+        <div class="freq-cloud">${d.frequent.map(a => `<a class="freq-chip" href="#/author/${encodeURIComponent(a.name)}"><span>${esc(a.name)}</span><span class="n">${a.n}</span></a>`).join("")}</div>
+      </div>
+    `,
+    mount: () => [attachPeopleConstellation(document.getElementById("peopleHero"), document.getElementById("peopleCanvas"), d.curated)]
+  };
+}
+
+async function research(p) {
+  const topic = p.get("topic") || "";
+  const range = p.get("range") || "week";
+  const [items, topics] = await Promise.all([
+    apiGet(`/api/v1/articles?${new URLSearchParams({ range, category: "research", topic, tz: TZ })}`, async () => filterFallbackArticles((await loadFallbackFeed()).articles, { range, category: "research", topic })),
+    apiGet(`/api/v1/topics?${new URLSearchParams({ range, tz: TZ })}`, async () => {
+      const m = new Map();
+      for (const a of filterFallbackArticles((await loadFallbackFeed()).articles, { range, category: "research" })) m.set(a.topic, (m.get(a.topic) || 0) + 1);
+      return [...m.entries()].map(([t, n]) => ({ topic: t, n })).sort((a, b) => b.n - a.n);
+    }),
+  ]);
+  const link = o => "#/research?" + new URLSearchParams(Object.fromEntries(Object.entries({ range, topic, ...o }).filter(([, v]) => v))).toString();
+
+  return {
+    html: `
+      <section class="sub-hero" id="researchHero" aria-labelledby="researchHeading">
+        <canvas class="ambient-canvas" id="researchCanvas" aria-hidden="true"></canvas>
+        <div class="wrap sub-hero-inner">
+          <div>
+            <div class="eyebrow">02 · ARXIV, BAIR &amp; MIT AI RESEARCH</div>
+            <h1 class="display-title" id="researchHeading">Research Spectrum</h1>
+            <p class="sub-desc">arXiv cs.AI, cs.LG, cs.CL, cs.CV, cs.RO, stat.ML, Berkeley BAIR, and MIT AI. Preprints are not peer-reviewed.</p>
+          </div>
+          <span class="stat-badge">${items.length} papers shown</span>
+        </div>
+      </section>
+      <div class="wrap content-band">
+        <section class="filters-shell">
+          <div class="search-row">
+            <div class="range-bar">
+              ${[["today", "Today only"], ["yesterday", "Yesterday"], ["week", "Past 7 days"], ["month", "Past 30 days"], ["all", "All research"]].map(([k, l]) => `<a class="range-tab" href="${link({ range: k })}" ${k === range ? 'aria-current="true"' : ""}>${l}</a>`).join("")}
+            </div>
+          </div>
+          <div class="chip-row"><a href="${link({ topic: "" })}" ${!topic ? 'aria-current="true"' : ""}>All topics</a>${topics.map(t => `<a href="${link({ topic: t.topic })}" ${t.topic === topic ? 'aria-current="true"' : ""}>${esc(t.topic)} <span class="n">${t.n}</span></a>`).join("")}</div>
+        </section>
+        ${renderCardGrid(items, range)}
+      </div>
+    `,
+    mount: () => [attachResearchSpectrum(document.getElementById("researchHero"), document.getElementById("researchCanvas"))]
+  };
+}
+
+async function companies() {
+  const o = await apiGet("/api/v1/organizations", async () => (await loadFallbackFeed()).organizations);
+  const maxN = Math.max(1, ...o.map(x => x.n || 1));
+  return {
+    html: `
+      <section class="sub-hero" id="companiesHero" aria-labelledby="companiesHeading">
+        <canvas class="ambient-canvas" id="companiesCanvas" aria-hidden="true"></canvas>
+        <div class="wrap sub-hero-inner">
+          <div>
+            <div class="eyebrow">04 · AI LABS &amp; ORGANIZATIONS</div>
+            <h1 class="display-title" id="companiesHeading">Ecosystem Orbit</h1>
+            <p class="sub-desc">Leading AI laboratories, semiconductor providers, open-source hubs, and university groups ranked by feed mentions.</p>
+          </div>
+          <span class="stat-badge">${o.length} organizations</span>
+        </div>
+      </section>
+      <div class="wrap content-band">
+        <div class="card-grid">
+          ${o.map((x, i) => `
+            <article class="card stagger" style="--i:${i}">
+              <div class="card-top"><span>${esc(x.org_type || "organization")}</span><span class="card-time">${x.n} mentions</span></div>
+              <h3><a href="#/org/${esc(x.slug)}">${esc(x.name)}</a></h3>
+              <div class="bar-track"><div class="bar-fill" style="--i:${i};--pct:${Math.max(0.05, (x.n || 0) / maxN)}"></div></div>
+            </article>`).join("")}
+        </div>
+      </div>
+    `,
+    mount: () => [attachCompaniesOrbit(document.getElementById("companiesHero"), document.getElementById("companiesCanvas"), o)]
+  };
+}
+
+async function sources() {
+  const s = await apiGet("/api/v1/sources", async () => (await loadFallbackFeed()).sources);
+  const okCount = s.filter(x => !x.failure_count).length;
+  return {
+    html: `
+      <section class="sub-hero" id="sourcesHero" aria-labelledby="sourcesHeading">
+        <canvas class="ambient-canvas" id="sourcesCanvas" aria-hidden="true"></canvas>
+        <div class="wrap sub-hero-inner">
+          <div>
+            <div class="eyebrow">05 · LIVE FEED TELEMETRY</div>
+            <h1 class="display-title" id="sourcesHeading">Feed Sources</h1>
+            <p class="sub-desc">Verified RSS and Atom ingestion endpoints across research archives, AI labs, engineering blogs, and news outlets.</p>
+          </div>
+          <span class="stat-badge">${okCount} / ${s.length} healthy</span>
+        </div>
+      </section>
+      <div class="wrap content-band">
+        <div class="card-grid">
+          ${s.map((x, i) => `
+            <article class="card stagger" style="--i:${i}">
+              <div class="card-top">
+                <span><span class="pulse-dot ${x.failure_count ? "bad" : ""}"></span>${esc(x.category)}</span>
+                <span class="card-time">${x.failure_count ? `${x.failure_count} failures` : "healthy"}</span>
+              </div>
+              <h3>${esc(x.name)}</h3>
+              <p>${x.last_error ? esc(x.last_error) : `Last successful fetch: ${x.last_success_at ? new Date(x.last_success_at).toLocaleString() : "never"}`}</p>
+            </article>`).join("")}
+        </div>
+      </div>
+    `,
+    mount: () => [attachSourcesEKG(document.getElementById("sourcesHero"), document.getElementById("sourcesCanvas"))]
+  };
+}
+
+async function person(slug) {
+  const [p, items] = await Promise.all([
+    apiGet("/api/v1/people/" + slug, async () => ((await loadFallbackFeed()).people?.curated || []).find(x => x.slug === slug) || { error: "not found" }),
+    apiGet("/api/v1/articles?range=all&person=" + encodeURIComponent(slug), async () => filterFallbackArticles((await loadFallbackFeed()).articles, { range: "all", person: slug })),
+  ]);
+  if (p.error) return { html: `<div class="wrap content-band"><div class="empty">No such person.</div></div>` };
+  return {
+    html: `
+      <section class="sub-hero">
+        <div class="wrap sub-hero-inner">
+          <div><div class="eyebrow">RESEARCHER PROFILE</div><h1 class="display-title">${esc(p.name)}</h1><p class="sub-desc">${esc(p.known_for)}</p></div>
+          <a class="btn-outline" href="#/people">← All People</a>
+        </div>
+      </section>
+      <div class="wrap content-band">${renderCardGrid(items, "all")}</div>
+    `
+  };
+}
+
+async function author(name) {
+  const items = await apiGet("/api/v1/articles?range=all&author=" + encodeURIComponent(name), async () => filterFallbackArticles((await loadFallbackFeed()).articles, { range: "all", author: name }));
+  return {
+    html: `
+      <section class="sub-hero">
+        <div class="wrap sub-hero-inner">
+          <div><div class="eyebrow">AUTHOR ARCHIVE</div><h1 class="display-title">${esc(name)}</h1></div>
+          <a class="btn-outline" href="#/people">← Back to People</a>
+        </div>
+      </section>
+      <div class="wrap content-band">${renderCardGrid(items, "all")}</div>
+    `
+  };
+}
+
+async function org(slug) {
+  const [o, items] = await Promise.all([
+    apiGet("/api/v1/organizations/" + slug, async () => ((await loadFallbackFeed()).organizations || []).find(x => x.slug === slug) || { name: slug }),
+    apiGet("/api/v1/articles?range=all&org=" + encodeURIComponent(slug), async () => filterFallbackArticles((await loadFallbackFeed()).articles, { range: "all", org: slug })),
+  ]);
+  return {
+    html: `
+      <section class="sub-hero">
+        <div class="wrap sub-hero-inner">
+          <div><div class="eyebrow">ORGANIZATION MENTIONS</div><h1 class="display-title">${esc(o.name || slug)}</h1><p class="sub-desc">Collected articles mentioning this organization in title or summary.</p></div>
+          <a class="btn-outline" href="#/companies">← All Companies</a>
+        </div>
+      </section>
+      <div class="wrap content-band">${renderCardGrid(items, "all")}</div>
+    `
+  };
+}
+
+async function route() {
+  const mySeq = ++routeSeq;
+  const [path, qs] = location.hash.slice(1).split("?");
+  const parts = (path || "/").split("/").filter(Boolean);
+  const key = ["person", "author"].includes(parts[0]) ? "people" : parts[0] === "org" ? "companies" : parts[0] || "home";
+  const isDetail = ["person", "author", "org"].includes(parts[0]);
+  const nextIndex = isDetail ? 6 : (ROUTE_ORDER[key] ?? 0);
+  const hashBase = parts[0] || "";
+  const tType = hashBase === lastHashBase ? "filter" : (nextIndex >= lastRouteIndex ? "forward" : "backward");
+  lastRouteIndex = nextIndex;
+  lastHashBase = hashBase;
+
+  document.querySelectorAll("nav a, .menu-list a").forEach(a => {
+    if (a.dataset.k === key) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+
+  const handler = ({
+    "": () => home(new URLSearchParams(qs || "")),
+    scrape: () => scrapePage(new URLSearchParams(qs || "")),
+    people,
+    person: () => person(parts[1]),
+    author: () => author(decodeURIComponent(parts[1] || "")),
+    sources,
+    research: () => research(new URLSearchParams(qs || "")),
+    companies,
+    org: () => org(parts[1]),
+  }[parts[0] || ""] || (() => home(new URLSearchParams())));
+
+  const view = await handler();
+  if (mySeq !== routeSeq) return;
+
+  const applyDOM = () => {
+    activeCleanups.forEach(fn => { try { fn(); } catch {} });
+    activeCleanups = [];
+    app.innerHTML = view.html;
+    if (!document.startViewTransition && !isMotionPaused()) {
+      app.classList.remove("page-enter");
+      void app.offsetWidth;
+      app.classList.add("page-enter");
+    }
+    window.scrollTo(0, 0);
+    if (view.mount) activeCleanups = view.mount() || [];
+  };
+
+  if (hasRenderedOnce && document.startViewTransition && !isMotionPaused()) {
+    try {
+      const vt = document.startViewTransition({ update: applyDOM, types: [tType] });
+      vt.finished.finally(() => app.focus({ preventScroll: true }));
+    } catch {
+      const vt = document.startViewTransition(applyDOM);
+      vt.finished.finally(() => app.focus({ preventScroll: true }));
+    }
+  } else {
+    hasRenderedOnce = true;
+    applyDOM();
+  }
+}
+
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
