@@ -42,6 +42,114 @@ body {
   overflow-x: clip;
 }
 
+/* 1. Animated Monochrome Mesh Gradient Backdrop */
+.mesh-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.mesh-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(90px);
+  will-change: transform;
+  opacity: 0.55;
+}
+.mesh-orb-1 {
+  width: 58vw; height: 58vw;
+  max-width: 780px; max-height: 780px;
+  top: -18%; left: -12%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0) 70%);
+}
+.mesh-orb-2 {
+  width: 52vw; height: 52vw;
+  max-width: 700px; max-height: 700px;
+  bottom: -20%; right: -10%;
+  background: radial-gradient(circle, rgba(212, 212, 216, 0.11) 0%, rgba(212, 212, 216, 0) 70%);
+}
+.mesh-orb-3 {
+  width: 44vw; height: 44vw;
+  max-width: 600px; max-height: 600px;
+  top: 32%; left: 34%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 70%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mesh-orb-1 { animation: mesh-a 22s ease-in-out infinite alternate; }
+  .mesh-orb-2 { animation: mesh-b 26s ease-in-out infinite alternate; }
+  .mesh-orb-3 { animation: mesh-c 30s ease-in-out infinite alternate; }
+}
+html[data-motion="paused"] .mesh-orb { animation-play-state: paused !important; }
+@keyframes mesh-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(14vw, 12vh, 0) scale(1.18); }
+}
+@keyframes mesh-b {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-16vw, -14vh, 0) scale(1.15); }
+}
+@keyframes mesh-c {
+  0% { transform: translate3d(-6vw, 4vh, 0) scale(0.95); }
+  100% { transform: translate3d(10vw, -8vh, 0) scale(1.22); }
+}
+
+/* 2. Custom Monochrome Cursor (Fine pointer + Motion active only) */
+.custom-cursor {
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 200;
+  pointer-events: none;
+  display: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html.cursor-on, html.cursor-on * { cursor: none !important; }
+  html.cursor-on .custom-cursor { display: block; }
+  html[data-motion="paused"].cursor-on, html[data-motion="paused"].cursor-on * { cursor: auto !important; }
+  html[data-motion="paused"] .custom-cursor { display: none !important; }
+}
+.cursor-dot, .cursor-ring {
+  position: fixed;
+  top: 0; left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  will-change: transform;
+}
+.cursor-dot {
+  width: 7px; height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: #ffffff;
+  transition: transform 140ms var(--ease), opacity 160ms ease;
+}
+.cursor-ring {
+  width: 36px; height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  transition: width 220ms var(--ease), height 220ms var(--ease), margin 220ms var(--ease), border-color 180ms ease, opacity 180ms ease;
+}
+.custom-cursor[data-state="hover"] .cursor-ring {
+  width: 58px; height: 58px;
+  margin: -29px 0 0 -29px;
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.custom-cursor[data-state="down"] .cursor-ring {
+  width: 28px; height: 28px;
+  margin: -14px 0 0 -14px;
+}
+
+/* 3. Magnetic Controls */
+[data-magnetic] {
+  will-change: transform;
+  transition: transform 360ms var(--ease), color 240ms var(--ease), border-color 240ms ease, background 240ms ease;
+}
+
+/* Ensure main content layers cleanly above fixed mesh background */
+main#app { position: relative; z-index: 1; }
+
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
 :where(a:any-link, button, input):focus-visible {
@@ -566,15 +674,19 @@ main#app {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
   margin-bottom: 44px;
+  perspective: 1100px;
 }
 @media (max-width: 780px) { .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .metric-tile {
+  position: relative;
   padding: 20px 22px;
   border: 1px solid var(--border);
   background: var(--surface);
-  transition: border-color 200ms ease, transform 200ms var(--ease);
+  transform-style: preserve-3d;
+  background-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.08), transparent 65%);
+  transition: border-color 200ms ease, transform 280ms var(--ease);
 }
-.metric-tile:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.metric-tile:hover { border-color: var(--border-strong); transform: translate3d(0, -3px, 10px); }
 .metric-label {
   font: 500 10px var(--mono);
   letter-spacing: 0.16em;
@@ -692,6 +804,7 @@ main#app {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
+  perspective: 1200px;
 }
 @media (max-width: 780px) { .card-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
 
@@ -705,12 +818,14 @@ main#app {
   padding: 26px 28px;
   border: 1px solid var(--border);
   background: var(--surface);
-  transition: transform 240ms var(--ease), border-color 240ms ease, background 240ms ease;
+  background-image: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.085), transparent 65%);
+  transform-style: preserve-3d;
+  transition: transform 280ms var(--ease), border-color 240ms ease, background-color 240ms ease;
 }
 .card:hover {
-  transform: translateY(-4px);
+  transform: translate3d(0, -4px, 12px);
   border-color: var(--border-strong);
-  background: var(--surface-hover);
+  background-color: var(--surface-hover);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -872,12 +987,21 @@ main#app {
 </style>
 </head>
 <body>
+<div class="mesh-bg" id="meshBg" aria-hidden="true">
+  <div class="mesh-orb mesh-orb-1"></div>
+  <div class="mesh-orb mesh-orb-2"></div>
+  <div class="mesh-orb mesh-orb-3"></div>
+</div>
+<div class="custom-cursor" id="customCursor" aria-hidden="true">
+  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="cursor-dot" id="cursorDot"></div>
+</div>
 <a href="#app" class="skip-link visually-hidden">Skip to main content</a>
 
 <header class="site-header">
   <div class="wrap header-bar">
     <div class="header-left">
-      <button type="button" class="menu-trigger" id="menuOpenBtn" aria-expanded="false" aria-controls="menuDrawer">
+      <button type="button" class="menu-trigger" id="menuOpenBtn" data-magnetic aria-expanded="false" aria-controls="menuDrawer">
         <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
         <span>Menu</span>
       </button>
@@ -899,8 +1023,8 @@ main#app {
     </a>
 
     <div class="header-right">
-      <button type="button" class="icon-btn hide-xs" id="motionToggleBtn">Pause motion</button>
-      <button type="button" class="icon-btn" id="headerScrapeBtn">Scrape</button>
+      <button type="button" class="icon-btn hide-xs" id="motionToggleBtn" data-magnetic>Pause motion</button>
+      <button type="button" class="icon-btn" id="headerScrapeBtn" data-magnetic>Scrape</button>
     </div>
   </div>
 </header>
@@ -976,8 +1100,104 @@ window.addEventListener("keydown", e => {
 motionToggleBtn.addEventListener("click", () => {
   userMotionPaused = !userMotionPaused;
   motionToggleBtn.textContent = userMotionPaused ? "Resume motion" : "Pause motion";
+  document.documentElement.dataset.motion = userMotionPaused ? "paused" : "active";
   window.dispatchEvent(new CustomEvent("aio:motion-toggle"));
 });
+
+/* =========================================================
+   INTERACTIVE ENGINE: Custom Cursor, Magnetic Controls & 3D Card Tilt
+   ========================================================= */
+(function initInteractiveMotion() {
+  const finePointerMQ = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const cursorEl = document.getElementById("customCursor");
+  const dotEl = document.getElementById("cursorDot");
+  const ringEl = document.getElementById("cursorRing");
+
+  let mx = -100, my = -100, rx = -100, ry = -100;
+  let visible = false, cursorRaf = 0;
+
+  function syncCursorState() {
+    if (finePointerMQ.matches && !isMotionPaused()) {
+      document.documentElement.classList.add("cursor-on");
+    } else {
+      document.documentElement.classList.remove("cursor-on");
+      visible = false;
+    }
+  }
+
+  function tickCursor() {
+    cursorRaf = 0;
+    if (!visible || !finePointerMQ.matches || isMotionPaused()) return;
+    rx += (mx - rx) * 0.22;
+    ry += (my - ry) * 0.22;
+    dotEl.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+    ringEl.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+    if (Math.abs(mx - rx) > 0.25 || Math.abs(my - ry) > 0.25) {
+      cursorRaf = requestAnimationFrame(tickCursor);
+    }
+  }
+
+  window.addEventListener("pointermove", e => {
+    if (!finePointerMQ.matches || isMotionPaused()) return;
+    mx = e.clientX; my = e.clientY;
+    if (!visible) {
+      rx = mx; ry = my;
+      visible = true;
+      cursorEl.style.opacity = "1";
+    }
+    if (!cursorRaf) cursorRaf = requestAnimationFrame(tickCursor);
+
+    const interactive = e.target.closest("a, button, input, .card, .metric-tile");
+    if (cursorEl.dataset.state !== "down") {
+      cursorEl.dataset.state = interactive ? "hover" : "";
+    }
+
+    // Magnetic button pull
+    const mag = e.target.closest("[data-magnetic], .range-tab");
+    if (mag) {
+      const r = mag.getBoundingClientRect();
+      const dx = Math.max(-14, Math.min(14, (e.clientX - (r.left + r.width / 2)) * 0.26));
+      const dy = Math.max(-10, Math.min(10, (e.clientY - (r.top + r.height / 2)) * 0.26));
+      mag.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    }
+
+    // 3D perspective card / metric-tile tilt & radial glare
+    const card = e.target.closest(".card, .metric-tile");
+    if (card) {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / Math.max(1, r.width);
+      const py = (e.clientY - r.top) / Math.max(1, r.height);
+      const rotY = (px - 0.5) * 9;
+      const rotX = (0.5 - py) * 7;
+      card.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+      card.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+      card.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translate3d(0, -4px, 14px)`;
+    }
+  }, { passive: true });
+
+  document.addEventListener("pointerout", e => {
+    const mag = e.target.closest("[data-magnetic], .range-tab");
+    if (mag && !mag.contains(e.relatedTarget)) mag.style.transform = "";
+    const card = e.target.closest(".card, .metric-tile");
+    if (card && !card.contains(e.relatedTarget)) card.style.transform = "";
+    if (!e.relatedTarget) {
+      visible = false;
+      cursorEl.style.opacity = "0";
+    }
+  });
+
+  window.addEventListener("pointerdown", () => {
+    if (finePointerMQ.matches && !isMotionPaused()) cursorEl.dataset.state = "down";
+  });
+  window.addEventListener("pointerup", () => {
+    if (cursorEl.dataset.state === "down") cursorEl.dataset.state = "";
+  });
+
+  finePointerMQ.addEventListener("change", syncCursorState);
+  reducedMotionMQ.addEventListener("change", syncCursorState);
+  window.addEventListener("aio:motion-toggle", syncCursorState);
+  syncCursorState();
+})();
 
 headerScrapeBtn.addEventListener("click", () => { location.hash = "#/scrape?auto=1"; });
 
@@ -1094,7 +1314,7 @@ function startCanvasLoop(canvas, drawFn, containerEl) {
 }
 
 /* =========================================================
-   ANIMATION #1A: Flowing Monochrome Silk & Stardust Backdrop
+   ANIMATION #1A: Flowing Monochrome Silk, Dust & 3D Wireframe Globe
    ========================================================= */
 function attachAmbientSilk(heroEl, canvas) {
   const dust = Array.from({ length: 55 }, () => ({
@@ -1103,10 +1323,71 @@ function attachAmbientSilk(heroEl, canvas) {
     vy: 0.015 + Math.random() * 0.03,
     phase: Math.random() * Math.PI * 2,
   }));
-  return startCanvasLoop(canvas, {
+
+  // 3D sphere wireframe grid (latitude & longitude rings)
+  const rings = 7, segs = 20;
+  const spherePts = [];
+  for (let r = 0; r <= rings; r++) {
+    const phi = (r / rings) * Math.PI;
+    const row = [];
+    for (let s = 0; s < segs; s++) {
+      const theta = (s / segs) * Math.PI * 2;
+      row.push({
+        x: Math.sin(phi) * Math.cos(theta),
+        y: Math.cos(phi),
+        z: Math.sin(phi) * Math.sin(theta),
+      });
+    }
+    spherePts.push(row);
+  }
+
+  let spinBoost = 0, lastScrollY = window.scrollY;
+  const onScrollVel = () => {
+    const dy = Math.abs(window.scrollY - lastScrollY);
+    lastScrollY = window.scrollY;
+    spinBoost = Math.min(2.2, spinBoost + dy * 0.008);
+  };
+  window.addEventListener("scroll", onScrollVel, { passive: true });
+
+  const stop = startCanvasLoop(canvas, {
     draw: (ctx, w, h, t, dt, paused) => {
       ctx.clearRect(0, 0, w, h);
       const phase = paused ? 0.5 : t * 0.55;
+      spinBoost *= Math.max(0, 1 - dt * 3);
+
+      // 3D perspective wireframe sphere behind hero title
+      const radius = Math.min(w, h) * 0.37;
+      const fov = 460;
+      const angY = (paused ? 0.4 : t * 0.22) + spinBoost;
+      const angX = paused ? 0.28 : 0.28 + Math.sin(t * 0.3) * 0.14;
+      const cosY = Math.cos(angY), sinY = Math.sin(angY);
+      const cosX = Math.cos(angX), sinX = Math.sin(angX);
+      const cx = w * 0.5, cy = h * 0.48;
+
+      const proj = spherePts.map(row => row.map(pt => {
+        const x1 = pt.x * cosY - pt.z * sinY;
+        const z1 = pt.x * sinY + pt.z * cosY;
+        const y2 = pt.y * cosX - z1 * sinX;
+        const z2 = pt.y * sinX + z1 * cosX;
+        const scale = fov / (fov + z2 * radius);
+        return { x: cx + x1 * radius * scale, y: cy + y2 * radius * scale, z: z2 };
+      }));
+
+      ctx.lineWidth = 0.8;
+      for (let r = 0; r <= rings; r++) {
+        for (let s = 0; s < segs; s++) {
+          const p1 = proj[r][s];
+          const p2 = proj[r][(s + 1) % segs];
+          const alpha = Math.max(0.02, 0.09 - p1.z * 0.05);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          if (r < rings) {
+            const p3 = proj[r + 1][s];
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p3.x, p3.y); ctx.stroke();
+          }
+        }
+      }
+
       for (let ribbon = 0; ribbon < 5; ribbon++) {
         ctx.beginPath();
         const baseY = h * (0.28 + ribbon * 0.11);
@@ -1134,6 +1415,11 @@ function attachAmbientSilk(heroEl, canvas) {
       }
     }
   }, heroEl);
+
+  return () => {
+    stop();
+    window.removeEventListener("scroll", onScrollVel);
+  };
 }
 
 /* =========================================================
@@ -1473,19 +1759,47 @@ function attachCompaniesOrbit(heroEl, canvas, orgList) {
   return startCanvasLoop(canvas, {
     draw: (ctx, w, h, t, _dt, paused) => {
       ctx.clearRect(0, 0, w, h);
-      const cx = w * 0.72, cy = h * 0.5, rx = Math.min(w * 0.24, 240), ry = h * 0.34;
+      const cx = w * 0.72, cy = h * 0.5, rx = Math.min(w * 0.24, 240), ry = h * 0.34, tilt = 0.42;
       [0.6, 1].forEach(f => {
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
         ctx.beginPath(); ctx.ellipse(cx, cy, rx * f, ry * f, 0, 0, Math.PI * 2); ctx.stroke();
       });
-      items.forEach((o, i) => {
-        const ang = (i / Math.max(1, items.length)) * Math.PI * 2 + (paused ? 0 : t * 0.22);
-        const x = cx + Math.cos(ang) * rx, y = cy + Math.sin(ang) * ry;
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
-        const r = 2.5 + ((o.n || 0) / maxN) * 5;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+
+      const proj = items.map((o, i) => {
+        const ang = (i / Math.max(1, items.length)) * Math.PI * 2 + (paused ? 0 : t * 0.28);
+        const x3 = Math.cos(ang) * rx;
+        const z3 = Math.sin(ang) * rx;
+        const y3 = Math.sin(ang) * ry * Math.cos(tilt) - Math.cos(ang) * 16 * Math.sin(tilt);
+        const s = 420 / (420 + z3);
+        return {
+          o,
+          x: cx + x3 * s,
+          y: cy + y3 * s,
+          z: z3,
+          r: (2.5 + ((o.n || 0) / maxN) * 5.5) * s,
+          alpha: Math.max(0.22, Math.min(0.92, 0.58 - (z3 / Math.max(1, rx)) * 0.35)),
+        };
+      }).sort((a, b) => b.z - a.z);
+
+      proj.forEach(p => {
+        if (p.z > 0) {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${p.alpha * 0.2})`;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.stroke();
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+
+      proj.forEach(p => {
+        if (p.z <= 0) {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${p.alpha * 0.22})`;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y); ctx.stroke();
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
       });
     }
   }, heroEl);
@@ -1592,8 +1906,8 @@ async function home(p) {
             An open AI intelligence observatory. Tracking today's model releases, arXiv research preprints, influential researchers, leading labs, and industry shifts—without the clutter.
           </p>
           <div class="hero-cta-row">
-            <button type="button" class="btn-outline" id="exploreFeedBtn">Explore Today</button>
-            <a class="btn-outline" href="#/scrape?auto=1">Live Scrape</a>
+            <button type="button" class="btn-outline" id="exploreFeedBtn" data-magnetic>Explore Today</button>
+            <a class="btn-outline" href="#/scrape?auto=1" data-magnetic>Live Scrape</a>
           </div>
           <div class="scroll-cue" aria-hidden="true">
             <span class="mouse-pill"><span class="mouse-dot"></span></span>
@@ -1650,8 +1964,8 @@ async function scrapePage(p) {
             <p class="sub-desc" id="scrapeLiveText" aria-live="polite">Ready to scan all configured AI news, company blogs, engineering feeds, and arXiv preprints.</p>
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <button type="button" class="btn-outline solid" id="runScrapeBtn">Start Live Scrape</button>
-            <a class="btn-outline" href="#/?range=today">View Today Only</a>
+            <button type="button" class="btn-outline solid" id="runScrapeBtn" data-magnetic>Start Live Scrape</button>
+            <a class="btn-outline" href="#/?range=today" data-magnetic>View Today Only</a>
           </div>
         </div>
       </section>
