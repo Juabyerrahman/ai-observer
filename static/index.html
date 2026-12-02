@@ -258,44 +258,88 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
   transform: translateX(12px);
 }
 
-/* View Transitions API — Directional & Filter Transitions */
+/* View Transitions API — Per-Page Choreography (Round Iris, Scroll-Through, Drop-and-Slide) */
 main#app {
   view-transition-name: page-content;
   outline: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(page-content),
+  ::view-transition-new(page-content) {
+    mix-blend-mode: normal;
+  }
   ::view-transition-group(page-content) {
-    animation-duration: 340ms;
+    animation-duration: 460ms;
     animation-timing-function: var(--ease);
   }
-  html:active-view-transition-type(forward)::view-transition-old(page-content) {
-    animation: vt-out-left 260ms var(--ease) both;
+
+  /* 1. Round Page Iris Reveal (#/scrape, #/companies) */
+  html[data-vt="round"]::view-transition-old(page-content) {
+    z-index: 1;
+    animation: vt-round-bg-out 520ms var(--ease) both;
   }
-  html:active-view-transition-type(forward)::view-transition-new(page-content) {
-    animation: vt-in-right 340ms var(--ease) both;
+  html[data-vt="round"]::view-transition-new(page-content) {
+    z-index: 2;
+    animation: vt-round-iris-in 540ms var(--ease) both;
   }
-  html:active-view-transition-type(backward)::view-transition-old(page-content) {
-    animation: vt-out-right 260ms var(--ease) both;
+
+  /* 2. Scroll-Through Vertical Transition (#/, #/research) */
+  html[data-vt="scroll"]::view-transition-old(page-content) {
+    animation: vt-scroll-out 440ms var(--ease) both;
   }
-  html:active-view-transition-type(backward)::view-transition-new(page-content) {
-    animation: vt-in-left 340ms var(--ease) both;
+  html[data-vt="scroll"]::view-transition-new(page-content) {
+    animation: vt-scroll-in 480ms var(--ease) both;
   }
-  html:active-view-transition-type(filter)::view-transition-old(page-content) {
+
+  /* 3. Drop-Down then Slide Transition (#/people, #/sources, details) */
+  html[data-vt="drop-slide"]::view-transition-old(page-content) {
+    animation: vt-drop-down-out 440ms var(--ease) both;
+  }
+  html[data-vt="drop-slide"]::view-transition-new(page-content) {
+    animation: vt-drop-then-slide-in 520ms var(--ease) both;
+  }
+
+  /* 4. Filter Crossfade Lift */
+  html[data-vt="filter"]::view-transition-old(page-content) {
     animation: vt-fade-down 160ms ease-in both;
   }
-  html:active-view-transition-type(filter)::view-transition-new(page-content) {
+  html[data-vt="filter"]::view-transition-new(page-content) {
     animation: vt-rise-up 280ms var(--ease) both;
   }
-  .page-enter { animation: vt-rise-up 340ms var(--ease) both; }
+
+  .page-enter-round { animation: vt-round-iris-in 500ms var(--ease) both; }
+  .page-enter-scroll { animation: vt-scroll-in 440ms var(--ease) both; }
+  .page-enter-drop-slide { animation: vt-drop-then-slide-in 480ms var(--ease) both; }
+  .page-enter-filter { animation: vt-rise-up 280ms var(--ease) both; }
 }
 
-@keyframes vt-out-left { to { opacity: 0; transform: translate3d(-36px, 0, 0); } }
-@keyframes vt-in-right { from { opacity: 0; transform: translate3d(36px, 0, 0); } }
-@keyframes vt-out-right { to { opacity: 0; transform: translate3d(36px, 0, 0); } }
-@keyframes vt-in-left { from { opacity: 0; transform: translate3d(-36px, 0, 0); } }
+@keyframes vt-round-bg-out {
+  to { opacity: 0.35; transform: scale(0.95); }
+}
+@keyframes vt-round-iris-in {
+  from { clip-path: circle(0% at 50% 42%); transform: scale(1.04); opacity: 0.6; }
+  to { clip-path: circle(145% at 50% 42%); transform: scale(1); opacity: 1; }
+}
+@keyframes vt-scroll-out {
+  to { opacity: 0; transform: translate3d(0, -140px, 0); }
+}
+@keyframes vt-scroll-in {
+  from { opacity: 0; transform: translate3d(0, 140px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes vt-drop-down-out {
+  0% { opacity: 1; transform: translate3d(0, 0, 0); }
+  50% { opacity: 0.65; transform: translate3d(0, 44px, 0); }
+  100% { opacity: 0; transform: translate3d(-44px, 64px, 0); }
+}
+@keyframes vt-drop-then-slide-in {
+  0% { opacity: 0; transform: translate3d(76px, -68px, 0); }
+  45% { opacity: 1; transform: translate3d(76px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
 @keyframes vt-fade-down { to { opacity: 0; transform: translate3d(0, 8px, 0); } }
-@keyframes vt-rise-up { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+@keyframes vt-rise-up { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -1819,16 +1863,24 @@ async function org(slug) {
   };
 }
 
+const ROUTE_TRANSITION = {
+  home: "scroll",
+  research: "scroll",
+  scrape: "round",
+  companies: "round",
+  people: "drop-slide",
+  sources: "drop-slide",
+  detail: "drop-slide",
+};
+
 async function route() {
   const mySeq = ++routeSeq;
   const [path, qs] = location.hash.slice(1).split("?");
   const parts = (path || "/").split("/").filter(Boolean);
   const key = ["person", "author"].includes(parts[0]) ? "people" : parts[0] === "org" ? "companies" : parts[0] || "home";
   const isDetail = ["person", "author", "org"].includes(parts[0]);
-  const nextIndex = isDetail ? 6 : (ROUTE_ORDER[key] ?? 0);
   const hashBase = parts[0] || "";
-  const tType = hashBase === lastHashBase ? "filter" : (nextIndex >= lastRouteIndex ? "forward" : "backward");
-  lastRouteIndex = nextIndex;
+  const tType = hashBase === lastHashBase ? "filter" : (isDetail ? "drop-slide" : (ROUTE_TRANSITION[key] || "scroll"));
   lastHashBase = hashBase;
 
   document.querySelectorAll("nav a, .menu-list a").forEach(a => {
@@ -1856,22 +1908,21 @@ async function route() {
     activeCleanups = [];
     app.innerHTML = view.html;
     if (!document.startViewTransition && !isMotionPaused()) {
-      app.classList.remove("page-enter");
+      app.classList.remove("page-enter-round", "page-enter-scroll", "page-enter-drop-slide", "page-enter-filter");
       void app.offsetWidth;
-      app.classList.add("page-enter");
+      app.classList.add(`page-enter-${tType}`);
     }
     window.scrollTo(0, 0);
     if (view.mount) activeCleanups = view.mount() || [];
   };
 
   if (hasRenderedOnce && document.startViewTransition && !isMotionPaused()) {
-    try {
-      const vt = document.startViewTransition({ update: applyDOM, types: [tType] });
-      vt.finished.finally(() => app.focus({ preventScroll: true }));
-    } catch {
-      const vt = document.startViewTransition(applyDOM);
-      vt.finished.finally(() => app.focus({ preventScroll: true }));
-    }
+    document.documentElement.dataset.vt = tType;
+    const vt = document.startViewTransition(applyDOM);
+    vt.finished.finally(() => {
+      delete document.documentElement.dataset.vt;
+      app.focus({ preventScroll: true });
+    });
   } else {
     hasRenderedOnce = true;
     applyDOM();
