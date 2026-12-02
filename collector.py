@@ -42,7 +42,13 @@ def _rx(kws):
 
 
 TOPIC_RX = {t: _rx(k) for t, k in TOPICS.items()}
-PEOPLE_RX = {p["slug"]: re.compile(r"\b" + re.escape(p["name"]) + r"\b", re.I) for p in PEOPLE}
+PEOPLE_META = {p["slug"]: p for p in PEOPLE}
+PEOPLE_ALIASES = {p["slug"]: {a.lower() for a in [p["name"], *p.get("aliases", [])]} for p in PEOPLE}
+PEOPLE_RX = {
+    p["slug"]: re.compile(r"(?<!\w)(?:" + "|".join(re.escape(a) for a in [p["name"], *p.get("aliases", [])]) + r")(?!\w)", re.I)
+    for p in PEOPLE
+}
+SOURCE_BY = {s["name"]: s["by"] for s in SOURCES if s.get("by")}
 ORG_RX = {o["slug"]: re.compile(r"\b(" + "|".join(map(re.escape, o["match"])) + r")\b", re.I) for o in ORGS}
 
 
@@ -79,7 +85,8 @@ def author_names(e):
     raw = [a.get("name", "") for a in e.get("authors", [])] or [e.get("author", "")]
     out = []
     for r in raw:
-        for n in re.split(r",| and ", clean(r, 300)):
+        cleaned = re.sub(r",?\s*\bPh\.?D\.?\b", "", clean(r, 300), flags=re.I)
+        for n in re.split(r",| and ", cleaned):
             n = n.strip()
             if 2 < len(n) < 60 and n not in out:
                 out.append(n)
@@ -159,9 +166,20 @@ def _parse_xml_feed(raw_bytes):
 def link_people(db, aid, text, names):
     low = {n.lower() for n in names}
     for p in PEOPLE:
-        ev = "author" if p["name"].lower() in low else ("mentioned" if PEOPLE_RX[p["slug"]].search(text) else None)
+        aliases = PEOPLE_ALIASES[p["slug"]]
+        if low & aliases or any(any(a in n for a in aliases) for n in low):
+            ev = "author"
+        elif PEOPLE_RX[p["slug"]].search(text):
+            ev = "mentioned"
+        else:
+            ev = None
         if ev:
-            db.execute("INSERT OR IGNORE INTO article_people VALUES(?,?,?)", (aid, p["slug"], ev))
+            db.execute(
+                "INSERT INTO article_people VALUES(?,?,?) "
+                "ON CONFLICT(article_id, person_slug) DO UPDATE SET evidence="
+                "CASE WHEN excluded.evidence='author' THEN 'author' ELSE article_people.evidence END",
+                (aid, p["slug"], ev),
+            )
 
 
 def link_orgs(db, aid, text):
@@ -185,6 +203,9 @@ def save(db, s, e, now):
         (c, url, title, desc, s["name"], s["category"], published(e), now, classify(title, desc), th),
     )
     names = author_names(e)
+    by = SOURCE_BY.get(s["name"])
+    if by and by not in names:
+        names = [by, *names]
     for n in names:
         db.execute("INSERT OR IGNORE INTO article_authors VALUES(?,?)", (cur.lastrowid, n))
     body = f"{title} {desc}"
@@ -302,13 +323,23 @@ def export_static_feed(db):
 
     non_research = db.execute(
         "SELECT id, original_url, title, description, publisher, category, published_at, topic "
-        "FROM articles WHERE published_at IS NOT NULL AND category != 'research' ORDER BY published_at DESC LIMIT 500"
+        "FROM articles WHERE published_at IS NOT NULL AND category != 'research' ORDER BY published_at DESC LIMIT 650"
     ).fetchall()
     research = db.execute(
         "SELECT id, original_url, title, description, publisher, category, published_at, topic "
         "FROM articles WHERE published_at IS NOT NULL AND category = 'research' ORDER BY published_at DESC LIMIT 350"
     ).fetchall()
-    articles = sorted([dict(r) for r in non_research] + [dict(r) for r in research], key=lambda x: x["published_at"], reverse=True)
+    people_linked = db.execute(
+        "SELECT a.id, a.original_url, a.title, a.description, a.publisher, a.category, a.published_at, a.topic "
+        "FROM articles a WHERE a.published_at IS NOT NULL AND a.id IN ("
+        "  SELECT id FROM ("
+        "    SELECT ap.article_id AS id, ROW_NUMBER() OVER (PARTITION BY ap.person_slug ORDER BY a2.published_at DESC) AS rn "
+        "    FROM article_people ap JOIN articles a2 ON a2.id = ap.article_id WHERE a2.published_at IS NOT NULL"
+        "  ) WHERE rn <= 20"
+        ")"
+    ).fetchall()
+    merged = {r["id"]: dict(r) for r in (*non_research, *research, *people_linked)}
+    articles = sorted(merged.values(), key=lambda x: x["published_at"], reverse=True)
 
     for a in articles:
         a["authors"] = [r["name"] for r in db.execute("SELECT name FROM article_authors WHERE article_id=?", (a["id"],))]
@@ -330,6 +361,10 @@ def export_static_feed(db):
             "GROUP BY p.slug ORDER BY authored DESC, n DESC, p.name"
         )
     ]
+    for row in curated_people:
+        meta = PEOPLE_META.get(row["slug"], {})
+        row["role"] = meta.get("role", "Researcher / Leader")
+        row["sector"] = meta.get("sector", "research")
     frequent_authors = [
         dict(r)
         for r in db.execute("SELECT name, COUNT(*) n FROM article_authors GROUP BY name ORDER BY n DESC, name LIMIT 40")
@@ -383,23 +418,7 @@ def export_static_feed(db):
         json.dump(payload, fh, ensure_ascii=False)
 
 
-def backfill_links(db):
-    """Link existing articles to newly added curated people and organizations, and refresh topic labels."""
-    for row in db.execute("SELECT id, title, description, topic FROM articles").fetchall():
-        aid = row["id"]
-        title = row["title"] or ""
-        desc = row["description"] or ""
-        new_topic = classify(title, desc)
-        if new_topic != row["topic"]:
-            db.execute("UPDATE articles SET topic=? WHERE id=?", (new_topic, aid))
-        body = f"{title} {desc}"
-        names = [r["name"] for r in db.execute("SELECT name FROM article_authors WHERE article_id=?", (aid,))]
-        link_people(db, aid, body, names)
-        link_orgs(db, aid, body)
-
-
-def run_all(progress_cb=None):
-    db = connect()
+def _sync_entities(db):
     for p in PEOPLE:
         db.execute(
             "INSERT INTO people VALUES(?,?,?) ON CONFLICT(slug) DO UPDATE SET name=excluded.name,known_for=excluded.known_for",
@@ -410,6 +429,31 @@ def run_all(progress_cb=None):
             "INSERT INTO organizations VALUES(?,?,?) ON CONFLICT(slug) DO UPDATE SET name=excluded.name,org_type=excluded.org_type",
             (o["slug"], o["name"], o["org_type"]),
         )
+
+
+def backfill_links(db):
+    """Sync curated entities and link/reclassify existing articles cleanly."""
+    _sync_entities(db)
+    for row in db.execute("SELECT id, title, description, topic, publisher FROM articles").fetchall():
+        aid = row["id"]
+        title = row["title"] or ""
+        desc = row["description"] or ""
+        new_topic = classify(title, desc)
+        if new_topic != row["topic"]:
+            db.execute("UPDATE articles SET topic=? WHERE id=?", (new_topic, aid))
+        body = f"{title} {desc}"
+        names = [r["name"] for r in db.execute("SELECT name FROM article_authors WHERE article_id=?", (aid,))]
+        by = SOURCE_BY.get(row["publisher"])
+        if by and by not in names:
+            names = [by, *names]
+            db.execute("INSERT OR IGNORE INTO article_authors VALUES(?,?)", (aid, by))
+        link_people(db, aid, body, names)
+        link_orgs(db, aid, body)
+
+
+def run_all(progress_cb=None):
+    db = connect()
+    _sync_entities(db)
     db.commit()
     total_new = 0
     results = []

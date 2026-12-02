@@ -821,7 +821,8 @@ main#app {
   font: 12px var(--mono);
 }
 .chip-row + .chip-row { margin-top: 12px; }
-.chip-row a {
+.chip-row a,
+.chip-row button {
   color: var(--subtle);
   padding: 4px 0;
   min-height: 26px;
@@ -831,8 +832,10 @@ main#app {
   border-bottom: 1px solid transparent;
   transition: color 150ms ease, border-color 150ms ease;
 }
-.chip-row a:hover { color: var(--fg); }
-.chip-row a[aria-current="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+.chip-row a:hover,
+.chip-row button:hover { color: var(--fg); }
+.chip-row a[aria-current="true"],
+.chip-row button[aria-current="true"] { color: var(--fg); border-bottom-color: var(--fg); }
 .chip-row .n { font-size: 11px; opacity: 0.65; }
 
 /* Section Heading & Spacious 2-Column Editorial Grid */
@@ -2215,33 +2218,87 @@ async function scrapePage(p) {
 
 async function people() {
   const d = await apiGet("/api/v1/people", async () => (await loadFallbackFeed()).people);
+  const curated = d.curated || [];
+  const counts = {
+    all: curated.length,
+    ceos: curated.filter(p => p.sector === "ceos").length,
+    writers: curated.filter(p => p.sector === "writers").length,
+    research: curated.filter(p => p.sector === "research").length,
+    linked: curated.filter(p => (p.n || 0) > 0).length,
+  };
+  const renderPersonCards = list => {
+    if (!list.length) return `<div class="empty">No matching profiles in this filter. Try clearing search or selecting All profiles.</div>`;
+    return list.map((p, i) => `
+      <article class="card stagger" style="--i:${Math.min(i, 12)}">
+        <div class="card-top"><span>${esc(p.role || "Researcher / Leader")}</span><span class="card-time">${p.authored || 0} authored · ${Math.max(0, (p.n || 0) - (p.authored || 0))} mentioned</span></div>
+        <h3><a href="#/person/${esc(p.slug)}">${esc(p.name)}</a></h3>
+        <p>${esc(p.known_for)}</p>
+      </article>`).join("");
+  };
   return {
     html: `
       <section class="sub-hero" id="peopleHero" aria-labelledby="peopleHeading">
         <canvas class="ambient-canvas" id="peopleCanvas" aria-hidden="true"></canvas>
         <div class="wrap sub-hero-inner">
           <div>
-            <div class="eyebrow">03 · INFLUENTIAL RESEARCHERS &amp; BUILDERS</div>
+            <div class="eyebrow">03 · INFLUENTIAL CEOs, RESEARCHERS &amp; INSIGHT WRITERS</div>
             <h1 class="display-title" id="peopleHeading">People Constellation</h1>
-            <p class="sub-desc">Curated leaders, founders, and researchers linked directly to authored papers and news mentions.</p>
+            <p class="sub-desc">Curated frontier lab CEOs, researchers, AI systems engineers, and essayists sharing high-signal work across AI.</p>
           </div>
-          <span class="stat-badge">${d.curated.length} curated profiles</span>
+          <span class="stat-badge" id="peopleCountBadge">${curated.length} curated profiles</span>
         </div>
       </section>
       <div class="wrap content-band">
-        <div class="card-grid">
-          ${d.curated.map((p, i) => `
-            <article class="card stagger" style="--i:${i}">
-              <div class="card-top"><span>Researcher / Leader</span><span class="card-time">${p.authored || 0} authored · ${p.n - (p.authored || 0)} mentioned</span></div>
-              <h3><a href="#/person/${esc(p.slug)}">${esc(p.name)}</a></h3>
-              <p>${esc(p.known_for)}</p>
-            </article>`).join("")}
-        </div>
+        <section class="filters-shell" aria-label="Filter people">
+          <div class="search-row">
+            <form class="search-form" id="peopleSearchForm">
+              <label for="peopleSearchInput" class="visually-hidden">Filter people by name, role, or company</label>
+              <input id="peopleSearchInput" placeholder="Search ${curated.length} CEOs, engineers, labs, or topics (e.g. Muse, Lauren Tan, evals)…">
+            </form>
+          </div>
+          <div class="chip-row" id="peopleSectorChips" role="group" aria-label="Profile sectors">
+            <button type="button" data-sector="all" aria-current="true">All profiles <span class="n">${counts.all}</span></button>
+            <button type="button" data-sector="ceos">Lab CEOs &amp; Founders <span class="n">${counts.ceos}</span></button>
+            <button type="button" data-sector="writers">Engineers &amp; Insight Writers <span class="n">${counts.writers}</span></button>
+            <button type="button" data-sector="research">Researchers &amp; Safety <span class="n">${counts.research}</span></button>
+            <button type="button" data-sector="linked">Active in Feed <span class="n">${counts.linked}</span></button>
+          </div>
+        </section>
+        <div class="card-grid" id="peopleGrid">${renderPersonCards(curated)}</div>
         <div class="section-head" style="margin-top:56px"><h2>Most Frequent Authors in Collected Items</h2><span>Top 40</span></div>
-        <div class="freq-cloud">${d.frequent.map(a => `<a class="freq-chip" href="#/author/${encodeURIComponent(a.name)}"><span>${esc(a.name)}</span><span class="n">${a.n}</span></a>`).join("")}</div>
+        <div class="freq-cloud">${(d.frequent || []).map(a => `<a class="freq-chip" href="#/author/${encodeURIComponent(a.name)}"><span>${esc(a.name)}</span><span class="n">${a.n}</span></a>`).join("")}</div>
       </div>
     `,
-    mount: () => [attachPeopleConstellation(document.getElementById("peopleHero"), document.getElementById("peopleCanvas"), d.curated)]
+    mount: () => {
+      let activeSector = "all";
+      const searchInput = document.getElementById("peopleSearchInput");
+      const searchForm = document.getElementById("peopleSearchForm");
+      const chipsWrap = document.getElementById("peopleSectorChips");
+      const gridEl = document.getElementById("peopleGrid");
+      const badgeEl = document.getElementById("peopleCountBadge");
+      const applyFilter = () => {
+        const q = (searchInput?.value || "").trim().toLowerCase();
+        const filtered = curated.filter(p => {
+          if (activeSector === "linked" && !(p.n > 0)) return false;
+          if (activeSector !== "all" && activeSector !== "linked" && p.sector !== activeSector) return false;
+          if (!q) return true;
+          const hay = `${p.name} ${p.role || ""} ${p.known_for || ""}`.toLowerCase();
+          return hay.includes(q);
+        });
+        gridEl.innerHTML = renderPersonCards(filtered);
+        badgeEl.textContent = filtered.length === curated.length ? `${curated.length} curated profiles` : `${filtered.length} / ${curated.length} profiles`;
+      };
+      searchForm?.addEventListener("submit", e => e.preventDefault());
+      searchInput?.addEventListener("input", applyFilter);
+      chipsWrap?.querySelectorAll("button[data-sector]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeSector = btn.dataset.sector || "all";
+          chipsWrap.querySelectorAll("button[data-sector]").forEach(b => b.setAttribute("aria-current", b === btn ? "true" : "false"));
+          applyFilter();
+        });
+      });
+      return [attachPeopleConstellation(document.getElementById("peopleHero"), document.getElementById("peopleCanvas"), curated)];
+    }
   };
 }
 
@@ -2362,7 +2419,7 @@ async function person(slug) {
     html: `
       <section class="sub-hero">
         <div class="wrap sub-hero-inner">
-          <div><div class="eyebrow">RESEARCHER PROFILE</div><h1 class="display-title">${esc(p.name)}</h1><p class="sub-desc">${esc(p.known_for)}</p></div>
+          <div><div class="eyebrow">${esc(p.role || "RESEARCHER PROFILE")}</div><h1 class="display-title">${esc(p.name)}</h1><p class="sub-desc">${esc(p.known_for)}</p></div>
           <a class="btn-outline" href="#/people">← All People</a>
         </div>
       </section>

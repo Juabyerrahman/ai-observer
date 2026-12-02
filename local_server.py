@@ -19,6 +19,7 @@ from ranges import RANGES, window_bounds
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(HERE, "static")
+PEOPLE_META = {p["slug"]: p for p in PEOPLE}
 
 _SCRAPE_LOCK = threading.Lock()
 _SCRAPE_STATE = {
@@ -215,6 +216,10 @@ class Handler(BaseHTTPRequestHandler):
                         "GROUP BY p.slug ORDER BY authored DESC, n DESC, p.name"
                     )
                 ]
+                for row in curated:
+                    meta = PEOPLE_META.get(row["slug"], {})
+                    row["role"] = meta.get("role", "Researcher / Leader")
+                    row["sector"] = meta.get("sector", "research")
                 frequent = [
                     dict(r)
                     for r in db.execute("SELECT name, COUNT(*) n FROM article_authors GROUP BY name ORDER BY n DESC, name LIMIT 40")
@@ -224,7 +229,13 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/v1/people/"):
                 slug = unquote(path.split("/api/v1/people/", 1)[1])
                 row = db.execute("SELECT slug, name, known_for FROM people WHERE slug=?", (slug,)).fetchone()
-                return self._json(dict(row)) if row else self._json({"error": "not found"}, 404)
+                if not row:
+                    return self._json({"error": "not found"}, 404)
+                out = dict(row)
+                meta = PEOPLE_META.get(out["slug"], {})
+                out["role"] = meta.get("role", "Researcher / Leader")
+                out["sector"] = meta.get("sector", "research")
+                return self._json(out)
 
             if path == "/api/v1/organizations":
                 rows = [
