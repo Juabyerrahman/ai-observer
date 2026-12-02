@@ -928,45 +928,47 @@ main#app {
 .who a { color: var(--text); border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
 .who a:hover { border-bottom-color: var(--fg); color: var(--fg); }
 
-/* Scrape Page Layout (Spacious Monochrome Radar) */
-.scrape-grid {
-  display: grid;
-  grid-template-columns: minmax(280px, 380px) 1fr;
-  gap: 36px;
-  align-items: center;
-}
-@media (max-width: 860px) { .scrape-grid { grid-template-columns: minmax(0, 1fr); } }
-.radar-shell {
+/* Scrape Animation Stage (Spacious Monochrome Auto-Sync Radar) */
+.radar-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
-  max-width: 380px;
-  margin: 0 auto;
+  height: clamp(380px, 56dvh, 520px);
   border: 1px solid var(--border);
-  background: radial-gradient(circle, rgba(255,255,255,0.04) 0%, #050506 72%);
+  background: radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.055) 0%, rgba(5, 5, 6, 0.94) 72%);
+  overflow: hidden;
 }
-.source-stream {
+.radar-hud {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
-  margin-top: 24px;
-}
-.src-pill {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--border);
-  background: var(--surface);
-  font: 12px var(--mono);
-  font-variant-numeric: tabular-nums;
-  transition: border-color 180ms ease, background 180ms ease;
+  border-top: 0;
+  background: rgba(5, 5, 6, 0.85);
 }
-.src-pill[data-status="scraping"] { border-color: var(--fg); background: rgba(255, 255, 255, 0.1); }
-.src-pill[data-status="ok"] { border-color: rgba(255, 255, 255, 0.24); }
-.src-state { font-size: 11px; color: var(--muted); white-space: nowrap; }
-.src-pill[data-status="scraping"] .src-state { color: var(--fg); }
+.radar-hud-cell {
+  padding: 16px 20px;
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+.radar-hud-cell:last-child { border-right: 0; }
+.radar-hud-label {
+  font: 500 10px var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+.radar-hud-val {
+  margin-top: 6px;
+  font: 600 16px/1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 680px) {
+  .radar-hud { grid-template-columns: minmax(0, 1fr); }
+  .radar-hud-cell { border-right: 0; border-bottom: 1px solid var(--border); padding: 12px 16px; }
+  .radar-hud-cell:last-child { border-bottom: 0; }
+}
 
 /* Monochrome Momentum Bars (Companies) */
 .bar-track {
@@ -1050,7 +1052,7 @@ main#app {
         <a href="#/people" data-k="people">People</a>
         <a href="#/companies" data-k="companies">Companies</a>
         <a href="#/sources" data-k="sources">Sources</a>
-        <a href="#/scrape" data-k="scrape">Scrape</a>
+        <a href="#/scrape" data-k="scrape">Radar</a>
       </nav>
     </div>
 
@@ -1065,7 +1067,6 @@ main#app {
 
     <div class="header-right">
       <button type="button" class="icon-btn hide-xs" id="motionToggleBtn" data-magnetic>Pause motion</button>
-      <button type="button" class="icon-btn" id="headerScrapeBtn" data-magnetic>Scrape</button>
     </div>
   </div>
 </header>
@@ -1078,7 +1079,7 @@ main#app {
     <li><a href="#/people" data-k="people"><span>Influential People</span><span class="num">03</span></a></li>
     <li><a href="#/companies" data-k="companies"><span>Companies &amp; Labs</span><span class="num">04</span></a></li>
     <li><a href="#/sources" data-k="sources"><span>Feed Sources</span><span class="num">05</span></a></li>
-    <li><a href="#/scrape" data-k="scrape"><span>Live Scrape Radar</span><span class="num">06</span></a></li>
+    <li><a href="#/scrape" data-k="scrape"><span>Sync Radar Animation</span><span class="num">06</span></a></li>
   </ul>
 </div>
 
@@ -1090,7 +1091,6 @@ const menuDrawer = document.getElementById("menuDrawer");
 const menuOpenBtn = document.getElementById("menuOpenBtn");
 const menuCloseBtn = document.getElementById("menuCloseBtn");
 const motionToggleBtn = document.getElementById("motionToggleBtn");
-const headerScrapeBtn = document.getElementById("headerScrapeBtn");
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dhaka";
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1363,8 +1363,6 @@ motionToggleBtn.addEventListener("click", () => {
   kick(true);
   if (!isMotionPaused()) kick(false);
 })();
-
-headerScrapeBtn.addEventListener("click", () => { location.hash = "#/scrape?auto=1"; });
 
 async function loadFallbackFeed() {
   if (fallbackCache) return fallbackCache;
@@ -1700,151 +1698,215 @@ function attachHeroParticles(heroEl, canvas) {
 }
 
 /* =========================================================
-   ANIMATION #2: Monochrome Scraping Radar & Light Streams
+   ANIMATION #2: Passive Orbital Scrape Radar & Telemetry Stream
    ========================================================= */
-function attachScrapeStage(autoStart = false) {
+function attachScrapeStage() {
   const canvas = document.getElementById("scrapeCanvas");
-  const runBtn = document.getElementById("runScrapeBtn");
   const liveText = document.getElementById("scrapeLiveText");
-  const kpiSources = document.getElementById("kpiSources");
-  const kpiScanned = document.getElementById("kpiScanned");
-  const kpiNew = document.getElementById("kpiNew");
-  const sourceStream = document.getElementById("sourceStream");
+  const hudActive = document.getElementById("hudActiveSource");
+  const hudCadence = document.getElementById("hudCadence");
+  const hudVolume = document.getElementById("hudVolume");
+  const nextBadge = document.getElementById("scrapeNextBadge");
   if (!canvas) return () => {};
 
-  let state = { running: false, total_sources: 21, completed_sources: 0, current_source: null, items_found: 0, items_new: 0, sources: [] };
-  let packets = [], sweep = 0, pollTimer = 0, stopped = false;
+  let state = { running: false, interval_seconds: 3600, total_sources: 31, items_found: 0, items_new: 0, sources: [] };
+  let packets = [], ripples = [], pointer = { x: -9999, y: -9999, active: false };
+  let stopped = false, lastLockIdx = -1, pollTimer = 0, countdownTimer = 0;
 
-  function renderCards() {
-    kpiSources.textContent = `${state.completed_sources} / ${state.total_sources}`;
-    kpiScanned.textContent = String(state.items_found || 0);
-    kpiNew.textContent = String(state.items_new || 0);
-    runBtn.disabled = !!state.running;
-    runBtn.textContent = state.running ? "Scraping…" : "Start Live Scrape";
-    sourceStream.innerHTML = state.sources.map(s => {
-      const lbl = s.status === "scraping" ? "scanning…" : (s.status === "ok" ? (s.response_status === 304 ? "304 cached" : `+${s.items_new} (${s.items_found})`) : s.status);
-      return `<div class="src-pill" data-status="${esc(s.status)}"><span>${esc(s.name)}</span><span class="src-state">${esc(lbl)}</span></div>`;
-    }).join("");
+  const stageEl = canvas.parentElement;
+  const onMove = e => { const r = canvas.getBoundingClientRect(); pointer = { x: e.clientX - r.left, y: e.clientY - r.top, active: true }; };
+  const onLeave = () => { pointer.active = false; };
+  stageEl?.addEventListener("pointermove", onMove, { passive: true });
+  stageEl?.addEventListener("pointerleave", onLeave);
+
+  function ringFactor(cat) {
+    if (cat === "research") return 0.42;
+    if (cat === "company" || cat === "engineering") return 0.68;
+    return 0.94;
+  }
+
+  function updateHud(activeName = "") {
+    const gapHrs = Math.max(1, Math.round((state.interval_seconds || 3600) / 3600));
+    const cadenceLabel = gapHrs === 1 ? "Every 1 hour" : `Every ${gapHrs} hours`;
+    if (hudCadence) hudCadence.textContent = cadenceLabel;
+    if (hudVolume) hudVolume.textContent = `${state.sources.length || state.total_sources || 31} feeds · ${state.items_found || 0} items`;
+    if (nextBadge) nextBadge.textContent = `AUTO-SYNC · ${gapHrs}H CYCLE`;
+    if (hudActive && activeName) hudActive.textContent = activeName;
   }
 
   const stopLoop = startCanvasLoop(canvas, {
     draw: (ctx, w, h, t, _dt, paused) => {
       const size = Math.min(w, h);
       ctx.clearRect(0, 0, w, h);
-      const cx = w / 2, cy = h / 2, rOuter = size * 0.34;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.lineWidth = 1;
-      [0.35, 0.68, 1].forEach(f => { ctx.beginPath(); ctx.arc(cx, cy, rOuter * f, 0, Math.PI * 2); ctx.stroke(); });
+      const cx = w / 2, cy = h / 2, rMax = size * 0.41;
 
-      if (!paused) {
-        sweep = (sweep + (state.running ? 0.05 : 0.012)) % (Math.PI * 2);
-        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rOuter);
-        grad.addColorStop(0, state.running ? "rgba(255, 255, 255, 0.34)" : "rgba(255, 255, 255, 0.15)");
-        grad.addColorStop(1, "rgba(255, 255, 255, 0.01)");
-        ctx.fillStyle = grad;
+      // Subtle concentric grid & radial tick crosshairs
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+      ctx.lineWidth = 1;
+      for (const f of [0.24, 0.42, 0.68, 0.94]) {
         ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, rOuter, sweep - 0.65, sweep);
-        ctx.closePath();
+        ctx.arc(cx, cy, rMax * f, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(cx - rMax, cy); ctx.lineTo(cx + rMax, cy);
+      ctx.moveTo(cx, cy - rMax); ctx.lineTo(cx, cy + rMax);
+      ctx.stroke();
+
+      // Rotating radar sweep cone
+      const sweep = paused ? 0.8 : (t * 0.85) % (Math.PI * 2);
+      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, rMax);
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.24)");
+      grad.addColorStop(0.55, "rgba(255, 255, 255, 0.08)");
+      grad.addColorStop(1, "rgba(255, 255, 255, 0.0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, rMax, sweep - 0.72, sweep);
+      ctx.closePath();
+      ctx.fill();
+
+      const srcs = state.sources.length ? state.sources : [{ name: "AI Wire", category: "news" }, { name: "arXiv AI", category: "research" }, { name: "OpenAI", category: "company" }];
+      const activeIdx = paused ? 0 : Math.floor(t * 0.95) % srcs.length;
+      if (activeIdx !== lastLockIdx) {
+        lastLockIdx = activeIdx;
+        if (hudActive) hudActive.textContent = srcs[activeIdx].name;
+      }
+
+      let activePos = null;
+      for (let i = 0; i < srcs.length; i++) {
+        const s = srcs[i];
+        const rf = ringFactor(s.category);
+        const speed = s.category === "research" ? 0.14 : s.category === "news" ? -0.09 : 0.07;
+        const baseAng = (i / srcs.length) * Math.PI * 2 - Math.PI / 2;
+        const ang = baseAng + (paused ? 0 : t * speed);
+        const rad = rMax * rf;
+        let nx = cx + Math.cos(ang) * rad;
+        let ny = cy + Math.sin(ang) * rad;
+
+        if (!paused && pointer.active) {
+          const dx = nx - pointer.x, dy = ny - pointer.y, d2 = dx * dx + dy * dy;
+          if (d2 < 10000 && d2 > 1) {
+            const d = Math.sqrt(d2);
+            nx += (dx / d) * (1 - d / 100) * 10;
+            ny += (dy / d) * (1 - d / 100) * 10;
+          }
+        }
+
+        const isActive = i === activeIdx;
+        if (isActive) activePos = { x: nx, y: ny, src: s };
+
+        ctx.fillStyle = isActive ? "#ffffff" : "rgba(255, 255, 255, 0.42)";
+        ctx.beginPath();
+        ctx.arc(nx, ny, isActive ? 5.5 : 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      const n = Math.max(1, state.sources.length);
-      for (let i = 0; i < state.sources.length; i++) {
-        const s = state.sources[i];
-        const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
-        const nx = cx + Math.cos(ang) * rOuter, ny = cy + Math.sin(ang) * rOuter;
-        ctx.strokeStyle = s.status === "scraping" ? "rgba(255, 255, 255, 0.55)" : "rgba(255, 255, 255, 0.1)";
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke();
+      if (activePos) {
+        // Active scanner beam + ripples + inbound packets
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(activePos.x, activePos.y);
+        ctx.stroke();
 
-        if (!paused && s.status === "scraping" && Math.random() < 0.25) packets.push({ sx: nx, sy: ny, t: 0 });
-        if (!paused && s.status === "ok" && state.running && Math.random() < 0.05) packets.push({ sx: nx, sy: ny, t: 0 });
+        if (!paused && Math.random() < 0.28) packets.push({ sx: activePos.x, sy: activePos.y, t: 0 });
+        if (!paused && Math.random() < 0.08) ripples.push({ x: activePos.x, y: activePos.y, r: 6, a: 0.85 });
 
-        const active = s.status === "scraping";
-        const rad = active && !paused ? 6 + Math.sin(t * 9) * 1.6 : s.status === "ok" ? 4.2 : 3.2;
-        ctx.fillStyle = active ? "#ffffff" : s.status === "ok" ? "#d4d4d8" : "#52525b";
-        ctx.beginPath(); ctx.arc(nx, ny, rad, 0, Math.PI * 2); ctx.fill();
+        // Pill badge next to locked node
+        ctx.font = '500 10px "JetBrains Mono", monospace';
+        const tag = activePos.src.name.toUpperCase();
+        const tw = ctx.measureText(tag).width + 14;
+        const tx = Math.min(w - tw - 10, Math.max(10, activePos.x - tw / 2));
+        const ty = activePos.y > h * 0.72 ? activePos.y - 26 : activePos.y + 12;
+        ctx.fillStyle = "rgba(5, 5, 6, 0.88)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.fillRect(tx, ty, tw, 18);
+        ctx.strokeRect(tx, ty, tw, 18);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, tx + 7, ty + 9);
+      }
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 0.9;
+        rp.a *= 0.94;
+        if (rp.a < 0.04) { ripples.splice(i, 1); continue; }
+        ctx.strokeStyle = `rgba(255, 255, 255, ${rp.a.toFixed(2)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       for (let i = packets.length - 1; i >= 0; i--) {
         const pk = packets[i];
-        pk.t += 0.045;
+        pk.t += 0.038;
         if (pk.t >= 1) { packets.splice(i, 1); continue; }
-        ctx.fillStyle = `rgba(255, 255, 255, ${1 - pk.t * 0.45})`;
+        const px = pk.sx + (cx - pk.sx) * pk.t;
+        const py = pk.sy + (cy - pk.sy) * pk.t;
+        ctx.fillStyle = `rgba(255, 255, 255, ${(1 - pk.t * 0.35).toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(pk.sx + (cx - pk.sx) * pk.t, pk.sy + (cy - pk.sy) * pk.t, 2.5, 0, Math.PI * 2);
+        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      // Pulsing central AI Observer core
+      const coreR = paused ? 9 : 9 + Math.sin(t * 4.5) * 2.2;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.beginPath(); ctx.arc(cx, cy, coreR + 8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(cx, cy, state.running && !paused ? 10 + Math.sin(t * 7) * 2 : 8, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#050506";
-      ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 3.8, 0, Math.PI * 2); ctx.fill();
     }
   }, canvas);
+
+  function renderScheduleNote() {
+    if (stopped || !liveText) return;
+    const gapSec = state.interval_seconds || 3600;
+    const gapHrs = Math.max(1, Math.round(gapSec / 3600));
+    const finished = state.finished_at ? new Date(state.finished_at).getTime() : 0;
+    const nextMs = state.next_run_at ? new Date(state.next_run_at).getTime() : (finished ? finished + gapSec * 1000 : 0);
+    if (state.running) {
+      liveText.textContent = `Automated hourly scrape running (${state.completed_sources || 0}/${state.total_sources || state.sources.length})…`;
+    } else if (nextMs > Date.now()) {
+      const rem = Math.max(0, Math.floor((nextMs - Date.now()) / 1000));
+      const mins = Math.floor(rem / 60), secs = rem % 60;
+      liveText.textContent = `Automated collector runs every ${gapHrs} hour${gapHrs > 1 ? "s" : ""} in the background. Next scheduled cycle in ${mins}m ${String(secs).padStart(2, "0")}s.`;
+    } else if (finished) {
+      liveText.textContent = `Automated collector runs every ${gapHrs} hour${gapHrs > 1 ? "s" : ""}. Latest sync: ${new Date(finished).toLocaleString()}.`;
+    } else {
+      liveText.textContent = `Automated collector runs every ${gapHrs} hour${gapHrs > 1 ? "s" : ""} in the background across all configured sources.`;
+    }
+  }
 
   async function refreshStatus() {
     if (stopped) return;
     try {
       state = await apiGet("/api/v1/scrape/status", async () => (await loadFallbackFeed()).scrape_status);
-      renderCards();
-      if (state.running) {
-        liveText.textContent = `Scanning ${state.current_source || "feeds"} (${state.completed_sources}/${state.total_sources})…`;
-        pollTimer = setTimeout(refreshStatus, 450);
-      } else if (state.finished_at) {
-        liveText.textContent = `Latest sync (${new Date(state.finished_at).toLocaleString()}): ${state.total_sources} feeds · ${state.items_found} items scanned (+${state.items_new} new).`;
-      }
+      updateHud(state.current_source || (state.sources[0]?.name || "AI Wire"));
+      renderScheduleNote();
+      if (state.running) pollTimer = setTimeout(refreshStatus, 1000);
     } catch {
-      liveText.textContent = "Unable to load feed status.";
+      if (liveText) liveText.textContent = "Automated feed collection runs every 1 hour in the cloud.";
     }
   }
 
-  async function triggerScrape() {
-    try {
-      liveText.textContent = "Starting live feed scraper…";
-      const res = await fetch("api/v1/scrape", { method: "POST" });
-      if (!res.ok) throw new Error();
-      await refreshStatus();
-    } catch {
-      // Static CDN fallback: animate a smooth client-side radar sweep over the latest cloud snapshot
-      const f = await loadFallbackFeed();
-      const base = f.scrape_status?.sources || [];
-      state = {
-        running: true,
-        total_sources: base.length,
-        completed_sources: 0,
-        current_source: base[0]?.name || "",
-        items_found: 0,
-        items_new: 0,
-        sources: base.map(s => ({ ...s, status: "queued" })),
-      };
-      renderCards();
-      for (let i = 0; i < state.sources.length; i++) {
-        if (stopped) return;
-        state.current_source = state.sources[i].name;
-        state.sources[i].status = "scraping";
-        renderCards();
-        liveText.textContent = `Verifying snapshot ${state.sources[i].name} (${i + 1}/${state.total_sources})…`;
-        await new Promise(r => setTimeout(r, 140));
-        state.sources[i].status = base[i].status || "ok";
-        state.completed_sources = i + 1;
-        state.items_found += state.sources[i].items_found || 0;
-        state.items_new += state.sources[i].items_new || 0;
-      }
-      state.running = false;
-      state.current_source = null;
-      state.finished_at = f.generated_at;
-      renderCards();
-      liveText.textContent = `Cloud snapshot verified (${new Date(f.generated_at).toLocaleString()}): updated hourly in the cloud.`;
-    }
-  }
-
-  runBtn.addEventListener("click", triggerScrape);
-  refreshStatus().then(() => { if (autoStart) triggerScrape(); });
-
-  return () => { stopped = true; clearTimeout(pollTimer); stopLoop(); };
+  refreshStatus();
+  countdownTimer = setInterval(renderScheduleNote, 1000);
+  return () => {
+    stopped = true;
+    clearTimeout(pollTimer);
+    clearInterval(countdownTimer);
+    stageEl?.removeEventListener("pointermove", onMove);
+    stageEl?.removeEventListener("pointerleave", onLeave);
+    stopLoop();
+  };
 }
 
 /* =========================================================
@@ -2005,7 +2067,7 @@ function byline(a) {
 
 function renderCardGrid(items, range = "") {
   if (!items.length) {
-    return `<div class="empty">No articles in this window yet. Click <b>Scrape</b> in the header to collect fresh feeds.</div>`;
+    return `<div class="empty">No articles in this window yet. Automated collection refreshes every 1–2 hours; try Past 7 days or All.</div>`;
   }
   const sixHoursAgo = Date.now() - 6 * 3600 * 1000;
   let out = "", lastGroup = "", idx = 0, openGrid = false;
@@ -2072,7 +2134,6 @@ async function home(p) {
           </p>
           <div class="hero-cta-row">
             <button type="button" class="btn-outline" id="exploreFeedBtn" data-magnetic>Explore Today</button>
-            <a class="btn-outline" href="#/scrape?auto=1" data-magnetic>Live Scrape</a>
           </div>
           <div class="scroll-cue" aria-hidden="true">
             <span class="mouse-pill"><span class="mouse-dot"></span></span>
@@ -2118,37 +2179,29 @@ async function home(p) {
   };
 }
 
-async function scrapePage(p) {
+async function scrapePage() {
   return {
     html: `
       <section class="sub-hero">
         <div class="wrap sub-hero-inner">
           <div>
-            <div class="eyebrow">06 · LIVE DATA PIPELINE</div>
-            <h1 class="display-title" id="scrapeHeading">Scrape Observatory</h1>
-            <p class="sub-desc" id="scrapeLiveText" aria-live="polite">Ready to scan all configured AI news, company blogs, engineering feeds, and arXiv preprints.</p>
+            <div class="eyebrow">06 · AUTOMATED DATA PIPELINE</div>
+            <h1 class="display-title" id="scrapeHeading">Sync Radar</h1>
+            <p class="sub-desc" id="scrapeLiveText" aria-live="polite">Automated collector runs every 1 hour in the background across all configured AI news, research, and engineering feeds.</p>
           </div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <button type="button" class="btn-outline solid" id="runScrapeBtn" data-magnetic>Start Live Scrape</button>
-            <a class="btn-outline" href="#/?range=today" data-magnetic>View Today Only</a>
-          </div>
+          <span class="stat-badge" id="scrapeNextBadge">AUTO-SYNC · 1H CYCLE</span>
         </div>
       </section>
       <div class="wrap content-band">
-        <div class="scrape-grid">
-          <div class="radar-shell"><canvas class="ambient-canvas" id="scrapeCanvas" aria-hidden="true"></canvas></div>
-          <div>
-            <div class="metrics-row" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:24px">
-              <div class="metric-tile"><div class="metric-label">Sources</div><div class="metric-num" id="kpiSources">0 / 21</div></div>
-              <div class="metric-tile"><div class="metric-label">Scanned</div><div class="metric-num" id="kpiScanned">0</div></div>
-              <div class="metric-tile"><div class="metric-label">New Items</div><div class="metric-num" id="kpiNew">0</div></div>
-            </div>
-            <div class="source-stream" id="sourceStream"></div>
-          </div>
+        <div class="radar-stage"><canvas class="ambient-canvas" id="scrapeCanvas" aria-hidden="true"></canvas></div>
+        <div class="radar-hud">
+          <div class="radar-hud-cell"><div class="radar-hud-label">Active Sweep Node</div><div class="radar-hud-val" id="hudActiveSource">Scanning…</div></div>
+          <div class="radar-hud-cell"><div class="radar-hud-label">Automated Gap</div><div class="radar-hud-val" id="hudCadence">Every 1 hour</div></div>
+          <div class="radar-hud-cell"><div class="radar-hud-label">Coverage</div><div class="radar-hud-val" id="hudVolume">31 feeds</div></div>
         </div>
       </div>
     `,
-    mount: () => [attachScrapeStage(p.get("auto") === "1")]
+    mount: () => [attachScrapeStage()]
   };
 }
 
@@ -2424,7 +2477,7 @@ async function route() {
 
   const handler = ({
     "": () => home(new URLSearchParams(qs || "")),
-    scrape: () => scrapePage(new URLSearchParams(qs || "")),
+    scrape: () => scrapePage(),
     people,
     person: () => person(parts[1]),
     author: () => author(decodeURIComponent(parts[1] || "")),

@@ -2,7 +2,7 @@
 Run: python3 local_server.py --port 8000
 """
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -20,12 +20,15 @@ from ranges import RANGES, window_bounds
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(HERE, "static")
 PEOPLE_META = {p["slug"]: p for p in PEOPLE}
+SCRAPE_INTERVAL_SECONDS = max(3600, min(7200, int(os.environ.get("SCRAPE_INTERVAL_SECONDS", "3600"))))
 
 _SCRAPE_LOCK = threading.Lock()
 _SCRAPE_STATE = {
     "running": False,
     "started_at": None,
     "finished_at": None,
+    "next_run_at": None,
+    "interval_seconds": SCRAPE_INTERVAL_SECONDS,
     "total_sources": len(SOURCES),
     "completed_sources": 0,
     "current_source": None,
@@ -100,10 +103,13 @@ def _start_scrape():
         try:
             run_all(progress_cb=on_progress)
         finally:
+            now = datetime.now(timezone.utc)
             with _SCRAPE_LOCK:
                 _SCRAPE_STATE["running"] = False
                 _SCRAPE_STATE["current_source"] = None
-                _SCRAPE_STATE["finished_at"] = datetime.now(timezone.utc).isoformat()
+                _SCRAPE_STATE["finished_at"] = now.isoformat()
+                _SCRAPE_STATE["next_run_at"] = (now + timedelta(seconds=SCRAPE_INTERVAL_SECONDS)).isoformat()
+                _SCRAPE_STATE["interval_seconds"] = SCRAPE_INTERVAL_SECONDS
 
     threading.Thread(target=_worker, daemon=True).start()
     return True
@@ -134,8 +140,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         if path == "/api/v1/scrape":
-            started = _start_scrape()
-            return self._json({"started": started, "running": True})
+            return self._json({"error": "manual scrape disabled; automated schedule active", "interval_seconds": SCRAPE_INTERVAL_SECONDS}, 403)
         return self._json({"error": "not found"}, 404)
 
     def do_GET(self):
@@ -331,10 +336,11 @@ def _bootstrap_db():
         db.close()
 
 
-def _hourly_scrape_loop(interval_seconds: int = 3600):
+def _hourly_scrape_loop(interval_seconds: int = SCRAPE_INTERVAL_SECONDS):
+    wait_s = max(3600, min(7200, int(interval_seconds)))
     while True:
         _start_scrape()
-        time.sleep(interval_seconds)
+        time.sleep(wait_s)
 
 
 def main():

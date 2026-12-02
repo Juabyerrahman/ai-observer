@@ -141,7 +141,7 @@ def sources():
     return rows("SELECT name,category,last_success_at,last_checked_at,failure_count,last_error FROM sources ORDER BY name")
 
 
-@app.post(V + "/scrape")
+@app.post(V + "/scrape", dependencies=[Depends(admin)])
 def scrape_trigger():
     all_ids = rows("SELECT id::text AS id FROM sources WHERE active")
     for row in all_ids:

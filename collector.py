@@ -2,7 +2,7 @@
     python3 collector.py          one pass
     python3 collector.py --loop   every 60 minutes
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import gzip
 import hashlib
@@ -35,6 +35,7 @@ from ranges import RANGES, window_bounds
 log = logging.getLogger("collector")
 UA = "AIObserver/0.1 (personal news reader)"
 TRACK = re.compile(r"^(utm_|fbclid|gclid|mc_|ref$|source$)", re.I)
+SCRAPE_INTERVAL_SECONDS = max(3600, min(7200, int(os.environ.get("SCRAPE_INTERVAL_SECONDS", "3600"))))
 
 
 def _rx(kws):
@@ -396,8 +397,9 @@ def export_static_feed(db):
             "error": r.get("error_message"),
         })
 
+    now_utc = datetime.now(timezone.utc)
     payload = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": now_utc.isoformat(),
         "counts": counts,
         "articles": articles,
         "people": {"curated": curated_people, "frequent": frequent_authors},
@@ -405,7 +407,9 @@ def export_static_feed(db):
         "sources": sources,
         "scrape_status": {
             "running": False,
-            "finished_at": datetime.now(timezone.utc).isoformat(),
+            "finished_at": now_utc.isoformat(),
+            "next_run_at": (now_utc + timedelta(seconds=SCRAPE_INTERVAL_SECONDS)).isoformat(),
+            "interval_seconds": SCRAPE_INTERVAL_SECONDS,
             "total_sources": len(scrape_sources),
             "completed_sources": len(scrape_sources),
             "current_source": None,
@@ -479,4 +483,4 @@ if __name__ == "__main__":
         run_all()
         if "--loop" not in sys.argv:
             break
-        time.sleep(3600)
+        time.sleep(SCRAPE_INTERVAL_SECONDS)
