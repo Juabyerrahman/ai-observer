@@ -149,7 +149,7 @@ html[data-motion="paused"] .mesh-orb { animation-play-state: paused !important; 
 }
 
 /* Ensure main content layers cleanly above fixed mesh background */
-main#app { position: relative; z-index: 1; padding-top: 90px; }
+main#app { position: relative; z-index: 1; padding-top: 80px; }
 
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
@@ -195,7 +195,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 6px 0 8px;
+  padding: 8px 0 9px;
 }
 
 .header-bar {
@@ -243,13 +243,13 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   justify-self: center;
   position: relative;
 }
 .brand-emblem {
-  width: 54px;
-  height: 64px;
+  width: 60px;
+  height: 50px;
   position: relative;
   display: flex;
   align-items: center;
@@ -1261,7 +1261,7 @@ motionToggleBtn.addEventListener("click", () => {
     const waddle = scrollRatio > 0.04 ? Math.sin(y * 0.015) * 7.5 * Math.min(1, y / 120) : 0;
 
     let tx = paused ? 0 : Math.sin(nowSec * 1.1) * 1.6;
-    let ty = scrollRatio * 8.5 + idleFloat;
+    let ty = scrollRatio * 5.2 + idleFloat;
     let tilt = idleSway + waddle;
     let turn = 0;
     let nod = -scrollRatio * 24;
@@ -1271,7 +1271,7 @@ motionToggleBtn.addEventListener("click", () => {
       const px = Math.max(-1, Math.min(1, pointerX));
       const py = Math.max(-1, Math.min(1, pointerY));
       tx += px * 7.5;
-      ty = Math.max(-3.5, Math.min(10.5, ty + py * 3.5));
+      ty = Math.max(-3.5, Math.min(7.0, ty + py * 3.0));
       tilt += px * 9.5;
       turn = px * 18;
       nod = Math.max(-28, Math.min(14, nod - py * 12));
