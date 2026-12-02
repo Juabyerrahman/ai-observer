@@ -942,6 +942,7 @@ let lastRouteIndex = 0;
 let lastHashBase = "";
 let hasRenderedOnce = false;
 let routeSeq = 0;
+let activeVT = null;
 
 function isMotionPaused() { return reducedMotionMQ.matches || userMotionPaused; }
 
@@ -1917,10 +1918,18 @@ async function route() {
   };
 
   if (hasRenderedOnce && document.startViewTransition && !isMotionPaused()) {
+    if (activeVT && typeof activeVT.skipTransition === "function") {
+      try { activeVT.skipTransition(); } catch {}
+    }
     document.documentElement.dataset.vt = tType;
     const vt = document.startViewTransition(applyDOM);
-    vt.finished.finally(() => {
-      delete document.documentElement.dataset.vt;
+    activeVT = vt;
+    vt.ready.catch(() => {});
+    vt.finished.catch(() => {}).finally(() => {
+      if (activeVT === vt) {
+        activeVT = null;
+        delete document.documentElement.dataset.vt;
+      }
       app.focus({ preventScroll: true });
     });
   } else {
