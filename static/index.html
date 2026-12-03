@@ -1366,7 +1366,7 @@ motionToggleBtn.addEventListener("click", () => {
 
 async function loadFallbackFeed() {
   if (fallbackCache) return fallbackCache;
-  const r = await fetch("feed.json");
+  const r = await fetch("feed.json", { cache: "no-store" });
   if (!r.ok) throw new Error("Feed unavailable");
   fallbackCache = await r.json();
   return fallbackCache;
@@ -1879,7 +1879,8 @@ function attachScrapeStage() {
       const mins = Math.floor(rem / 60), secs = rem % 60;
       liveText.textContent = `Automated collector runs every ${gapHrs} hour${gapHrs > 1 ? "s" : ""} in the background. Next scheduled cycle in ${mins}m ${String(secs).padStart(2, "0")}s.`;
     } else if (finished) {
-      liveText.textContent = `Automated collector runs every ${gapHrs} hour${gapHrs > 1 ? "s" : ""}. Latest sync: ${new Date(finished).toLocaleString()}.`;
+      const agoHrs = Math.max(1, Math.round((Date.now() - finished) / 3600000));
+      liveText.textContent = `Automated collector runs every ${gapHrs} hour${gapHrs > 1 ? "s" : ""}. Latest sync: ${new Date(finished).toLocaleString()} (${agoHrs}h ago — awaiting next cloud run).`;
     } else {
       liveText.textContent = `Automated collector runs every ${gapHrs} hour${gapHrs > 1 ? "s" : ""} in the background across all configured sources.`;
     }
@@ -2109,7 +2110,9 @@ async function home(p) {
     }),
     apiGet("/api/v1/buckets?" + new URLSearchParams({ tz: TZ }), async () => {
       const f = await loadFallbackFeed();
-      if (f.counts) return f.counts;
+      const genMs = f.generated_at ? new Date(f.generated_at).getTime() : 0;
+      const sameDay = genMs >= localDayStart(0) && genMs < localDayStart(1);
+      if (f.counts && sameDay) return f.counts;
       const out = {};
       for (const k of ["today", "yesterday", "week", "month", "past", "all"]) out[k] = filterFallbackArticles(f.articles, { range: k }).length;
       return out;

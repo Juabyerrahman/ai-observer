@@ -328,7 +328,7 @@ def export_static_feed(db):
     ).fetchall()
     research = db.execute(
         "SELECT id, original_url, title, description, publisher, category, published_at, topic "
-        "FROM articles WHERE published_at IS NOT NULL AND category = 'research' ORDER BY published_at DESC LIMIT 350"
+        "FROM articles WHERE published_at IS NOT NULL AND category = 'research' ORDER BY published_at DESC LIMIT 450"
     ).fetchall()
     people_linked = db.execute(
         "SELECT a.id, a.original_url, a.title, a.description, a.publisher, a.category, a.published_at, a.topic "
